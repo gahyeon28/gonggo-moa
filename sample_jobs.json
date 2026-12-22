@@ -1,0 +1,7 @@
+[
+  {"recrutPblntSn": 900001, "recrutPbancTtl": "[예시] 2026년 하반기 신입사원 공개채용 (전산직 포함)", "instNm": "예시정보공단", "hireTypeNmLst": "정규직", "workRgnNmLst": "대전", "ncsCdNmLst": "정보통신,경영.회계.사무", "recrutSeNm": "신입", "recrutNope": 25, "pbancBgngYmd": "20261102", "pbancEndYmd": "20261120", "srcUrl": "https://job.alio.go.kr"},
+  {"recrutPblntSn": 900002, "recrutPbancTtl": "[예시] 체험형 청년인턴 채용", "instNm": "예시에너지공사", "hireTypeNmLst": "청년인턴(체험형)", "workRgnNmLst": "서울,경기", "ncsCdNmLst": "경영.회계.사무", "recrutSeNm": "신입", "recrutNope": 40, "pbancBgngYmd": "20261101", "pbancEndYmd": "20261112", "srcUrl": "https://job.alio.go.kr"},
+  {"recrutPblntSn": 900003, "recrutPbancTtl": "[예시] 데이터분석 경력직 채용", "instNm": "예시데이터진흥원", "hireTypeNmLst": "무기계약직", "workRgnNmLst": "세종", "ncsCdNmLst": "정보통신", "recrutSeNm": "경력", "recrutNope": 3, "pbancBgngYmd": "20261105", "pbancEndYmd": "20261204", "srcUrl": "https://job.alio.go.kr"},
+  {"recrutPblntSn": 900004, "recrutPbancTtl": "[예시] 기간제 사무보조 채용", "instNm": "예시교통공단", "hireTypeNmLst": "계약직", "workRgnNmLst": "부산", "ncsCdNmLst": "경영.회계.사무", "recrutSeNm": "신입+경력", "recrutNope": 2, "pbancBgngYmd": "20261020", "pbancEndYmd": "20261030", "srcUrl": "https://job.alio.go.kr"},
+  {"recrutPblntSn": 900005, "recrutPbancTtl": "[예시] 2027년 상반기 정규직 채용 사전공고", "instNm": "예시환경공단", "hireTypeNmLst": "정규직", "workRgnNmLst": "인천,경기", "ncsCdNmLst": "환경.에너지.안전,정보통신", "recrutSeNm": "신입", "recrutNope": 60, "pbancBgngYmd": "20261106", "pbancEndYmd": "20270115", "srcUrl": "https://job.alio.go.kr"}
+]
