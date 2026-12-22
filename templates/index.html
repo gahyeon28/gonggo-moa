@@ -1,85 +1,84 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>공고모아 · 공공기관 채용공고 모아보기</title>
+{% extends "base.html" %}
+{% block title %}공고모아 · 공공 채용공고 모아보기{% endblock %}
+{% block style %}
 <style>
-  :root { --fg:#1d2433; --muted:#667085; --line:#e4e7ec; --accent:#2156d9; --warn:#d92d20; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color:var(--fg); background:#f7f8fa; }
-  header, main { max-width: 880px; margin: 0 auto; padding: 0 16px; }
-  header { padding-top: 32px; }
-  h1 { margin: 0 0 4px; font-size: 26px; }
-  header p { margin: 0 0 20px; color: var(--muted); }
-  form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; }
+  form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
   label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
-  input[type=search], select { font: inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; min-width: 140px; }
-  input[type=search] { min-width: 240px; }
+  input[type=search], select { font: inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; min-width: 96px; }
+  input[type=search] { min-width: 190px; }
   .check { flex-direction:row; align-items:center; padding-bottom:9px; }
+  .check.it { color: var(--it); font-weight:600; }
   button { font: inherit; padding:8px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
   .count { color: var(--muted); margin: 18px 0 8px; font-size: 14px; }
   ul { list-style:none; padding:0; margin:0 0 40px; }
-  li { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; display:flex; gap:14px; align-items:flex-start; }
+  li { display:flex; gap:14px; align-items:flex-start; margin-bottom:10px; }
   .dday { flex:0 0 64px; text-align:center; font-weight:700; padding:6px 0; border-radius:8px; background:#eef3ff; color:var(--accent); }
   .dday.soon { background:#fef3f2; color:var(--warn); }
   .dday.closed { background:#f2f4f7; color:var(--muted); }
   .inst { font-size:13px; color:var(--muted); }
-  .title { display:block; font-weight:600; margin:2px 0 6px; color:var(--fg); text-decoration:none; }
+  .title { display:block; font-weight:600; margin:4px 0 6px; color:var(--fg); text-decoration:none; }
   .title:hover { text-decoration: underline; }
   .meta { font-size:13px; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 12px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
-</head>
-<body>
-<header>
-  <h1>공고모아</h1>
-  <p>공공기관 채용공고를 한곳에서 검색하고 마감일 순으로 확인하세요.</p>
-  <form method="get" action="/">
-    <label>검색어
-      <input type="search" name="q" value="{{ q }}" placeholder="기관명 또는 공고 제목">
-    </label>
-    <label>근무지역
-      <select name="region">
-        <option value="">전체</option>
-        {% for r in regions %}<option {% if r == region %}selected{% endif %}>{{ r }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>고용형태
-      <select name="hire_type">
-        <option value="">전체</option>
-        {% for h in hire_types %}<option {% if h == hire_type %}selected{% endif %}>{{ h }}</option>{% endfor %}
-      </select>
-    </label>
-    <label class="check"><input type="checkbox" name="closed" value="true" {% if closed %}checked{% endif %}> 마감 공고 포함</label>
-    <button type="submit">검색</button>
-  </form>
-</header>
-<main>
-  <p class="count">공고 {{ jobs|length }}건 · 마감 임박 순</p>
-  {% if jobs %}
-  <ul>
-    {% for j in jobs %}
-    {% set dd = j.end_date|d_day %}
-    <li>
-      <div class="dday {% if dd == '마감' %}closed{% elif dd == 'D-Day' or dd[2:]|int <= 7 %}soon{% endif %}">{{ dd }}</div>
-      <div>
-        <div class="inst">{{ j.inst_name }}</div>
-        <a class="title" href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }}</a>
-        <div class="meta">
-          <span>{{ j.hire_types }}</span>
-          <span>{{ j.recrut_se }}</span>
-          <span>{{ j.regions }}</span>
-          {% if j.headcount %}<span>{{ j.headcount }}명</span>{% endif %}
-          <span>{{ j.start_date|fmt }} ~ {{ j.end_date|fmt }}</span>
-        </div>
+{% endblock %}
+
+{% block header %}
+<form class="card" method="get" action="/">
+  <label>검색어
+    <input type="search" name="q" value="{{ q }}" placeholder="기관명 또는 공고 제목">
+  </label>
+  <label>구분
+    <select name="source">
+      <option value="">전체</option>
+      {% for s in sources %}<option {% if s == source %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>근무지역
+    <select name="region">
+      <option value="">전체</option>
+      {% for r in regions %}<option {% if r == region %}selected{% endif %}>{{ r }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>고용형태
+    <select name="hire_type">
+      <option value="">전체</option>
+      {% for h in hire_types %}<option {% if h == hire_type %}selected{% endif %}>{{ h }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check it"><input type="checkbox" name="it" value="true" {% if it %}checked{% endif %}> 전산·IT 직무만</label>
+  <label class="check"><input type="checkbox" name="closed" value="true" {% if closed %}checked{% endif %}> 마감 포함</label>
+  <button type="submit">검색</button>
+</form>
+{% endblock %}
+
+{% block main %}
+<p class="count">공고 {{ jobs|length }}건 · 마감 임박 순{% if region %} · 지역 정보는 공공기관 공고에만 있어요{% endif %}</p>
+{% if jobs %}
+<ul>
+  {% for j in jobs %}
+  {% set dd = j.end_date|d_day %}
+  <li class="card">
+    <div class="dday {% if dd == '마감' %}closed{% elif dd == 'D-Day' or (dd.startswith('D-') and dd[2:]|int <= 7) %}soon{% endif %}">{{ dd }}</div>
+    <div>
+      <div class="inst">
+        <span class="badge {% if j.source != '공공기관' %}gov{% endif %}">{{ j.source }}</span>
+        {% if j.is_it %}<span class="badge it">전산·IT</span>{% endif %}
+        {{ j.inst_name }}
       </div>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p class="empty">조건에 맞는 공고가 없어요.</p>
-  {% endif %}
-</main>
-</body>
-</html>
+      <a class="title" href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }}</a>
+      <div class="meta">
+        {% if j.hire_types %}<span>{{ j.hire_types }}</span>{% endif %}
+        {% if j.recrut_se and j.recrut_se != j.hire_types %}<span>{{ j.recrut_se }}</span>{% endif %}
+        {% if j.regions %}<span>{{ j.regions }}</span>{% endif %}
+        {% if j.headcount %}<span>{{ j.headcount }}명</span>{% endif %}
+        <span>{{ j.start_date|fmt }} ~ {{ j.end_date|fmt }}</span>
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">조건에 맞는 공고가 없어요.</p>
+{% endif %}
+{% endblock %}

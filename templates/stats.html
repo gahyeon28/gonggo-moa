@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}공고모아 · 채용 통계{% endblock %}
+{% block style %}
+<style>
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; }
+  .kpi .label { font-size:13px; color:var(--muted); }
+  .kpi .value { font-size:26px; font-weight:700; margin-top:4px; }
+  .kpi.it .value { color: var(--it); }
+  .kpi.warn .value { color: var(--warn); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:0 20px; margin-bottom:40px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:5px 0; vertical-align:middle; }
+  td.name { width:38%; padding-right:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:0; }
+  td.num { width:56px; text-align:right; font-variant-numeric: tabular-nums; color:var(--muted); }
+  .bar { height:10px; border-radius:5px; background:var(--accent); min-width:2px; }
+  .note { font-size:13px; color:var(--muted); margin:6px 0 0; }
+</style>
+{% endblock %}
+
+{% macro bars(rows, unit) %}
+{% set mx = (rows|map(attribute=1)|max) if rows else 1 %}
+<table>
+  {% for name, n in rows %}
+  <tr>
+    <td class="name" title="{{ name }}">{{ name }}</td>
+    <td><div class="bar" style="width: {{ (n / mx * 100)|round(1) }}%"></div></td>
+    <td class="num">{{ n }}{{ unit }}</td>
+  </tr>
+  {% else %}
+  <tr><td class="note">데이터가 없어요.</td></tr>
+  {% endfor %}
+</table>
+{% endmacro %}
+
+{% block main %}
+<h2>지금 진행 중인 채용</h2>
+<div class="kpis">
+  <div class="card kpi"><div class="label">진행 중 공고</div><div class="value">{{ s.total }}건</div></div>
+  <div class="card kpi it"><div class="label">전산·IT 직무 공고</div><div class="value">{{ s.it }}건</div></div>
+  <div class="card kpi warn"><div class="label">7일 안에 마감</div><div class="value">{{ s.closing_week }}건</div></div>
+  <div class="card kpi"><div class="label">공공기관 채용 인원</div><div class="value">{{ s.headcount }}명</div></div>
+</div>
+
+<div class="grid">
+  <section>
+    <h2>구분별 공고 수</h2>
+    <div class="card">{{ bars(s.by_source, "건") }}</div>
+  </section>
+  <section>
+    <h2>지역별 공고 수</h2>
+    <div class="card">{{ bars(s.by_region, "건") }}
+      <p class="note">공공기관 공고 기준 (한 공고가 여러 지역이면 각각 셈)</p></div>
+  </section>
+  <section>
+    <h2>채용 인원 많은 기관 TOP 10</h2>
+    <div class="card">{{ bars(s.top_insts, "명") }}</div>
+  </section>
+  <section>
+    <h2>직무분야(NCS) TOP 10</h2>
+    <div class="card">{{ bars(s.by_field, "건") }}
+      <p class="note">공공기관 공고 기준</p></div>
+  </section>
+</div>
+{% endblock %}

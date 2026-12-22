@@ -1,26 +1,32 @@
-"""SQLite 저장소: 테이블 생성, 공고 저장(upsert), 검색."""
+"""SQLite 저장소: 테이블 생성, 공고 저장(upsert), 검색, 통계."""
 import os
 import sqlite3
-from datetime import date
+from collections import Counter
+from datetime import date, datetime, timedelta
 
-DB_PATH = os.environ.get("DB_PATH", "jobs.db")
+# 테이블 구조가 바뀌어 파일명도 바꿈 (예전 jobs.db는 무시됨)
+DB_PATH = os.environ.get("DB_PATH", "gonggo.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
-    id          INTEGER PRIMARY KEY,   -- recrutPblntSn (공고 일련번호)
-    title       TEXT NOT NULL,         -- recrutPbancTtl
-    inst_name   TEXT,                  -- instNm
-    hire_types  TEXT,                  -- hireTypeNmLst (예: "정규직,청년인턴")
-    regions     TEXT,                  -- workRgnNmLst  (예: "서울,경기")
-    ncs_fields  TEXT,                  -- ncsCdNmLst
-    recrut_se   TEXT,                  -- recrutSeNm (신입/경력)
-    headcount   INTEGER,               -- recrutNope
-    start_date  TEXT,                  -- pbancBgngYmd (YYYYMMDD)
-    end_date    TEXT,                  -- pbancEndYmd  (YYYYMMDD)
-    url         TEXT                   -- srcUrl
+    id          TEXT PRIMARY KEY,      -- 'A'+알리오 일련번호 / 'G'+나라일터 일련번호
+    source      TEXT NOT NULL,         -- 공공기관 / 국가공무원 / 지방공무원 / 교육청
+    title       TEXT NOT NULL,
+    inst_name   TEXT,
+    hire_types  TEXT,                  -- 예: "정규직,청년인턴"
+    regions     TEXT,                  -- 예: "서울,경기" (나라일터는 비어 있음)
+    ncs_fields  TEXT,                  -- NCS 직무분야 (알리오만)
+    recrut_se   TEXT,                  -- 신입/경력, 공개경쟁채용 등
+    headcount   INTEGER,               -- 채용 인원 (알리오만)
+    start_date  TEXT,                  -- YYYYMMDD
+    end_date    TEXT,                  -- YYYYMMDD
+    url         TEXT,
+    is_it       INTEGER NOT NULL DEFAULT 0  -- 전산·IT 직무 여부 (수집할 때 분류)
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_end_date ON jobs(end_date);
 """
+COLUMNS = ["id", "source", "title", "inst_name", "hire_types", "regions", "ncs_fields",
+           "recrut_se", "headcount", "start_date", "end_date", "url", "is_it"]
 
 
 def connect(path=None):
@@ -30,48 +36,67 @@ def connect(path=None):
     return conn
 
 
-def upsert_jobs(conn, items):
-    """API 응답 item(dict) 목록을 저장. 같은 공고는 최신 값으로 덮어씀."""
-    rows = [
-        (
-            it["recrutPblntSn"],
-            (it.get("recrutPbancTtl") or "").strip(),
-            it.get("instNm"),
-            it.get("hireTypeNmLst"),
-            it.get("workRgnNmLst"),
-            it.get("ncsCdNmLst"),
-            it.get("recrutSeNm"),
-            it.get("recrutNope"),
-            it.get("pbancBgngYmd"),
-            it.get("pbancEndYmd"),
-            it.get("srcUrl"),
-        )
-        for it in items
-        if it.get("recrutPblntSn") is not None
-    ]
+def today_str():
+    return date.today().strftime("%Y%m%d")
+
+
+def upsert_jobs(conn, rows):
+    """collector가 정리한 공고(dict) 목록을 저장. 같은 공고는 최신 값으로 덮어씀."""
+    rows = [{c: r.get(c) for c in COLUMNS} for r in rows]
     conn.executemany(
-        "INSERT OR REPLACE INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows
+        f"INSERT OR REPLACE INTO jobs ({','.join(COLUMNS)}) "
+        f"VALUES ({','.join(':' + c for c in COLUMNS)})",
+        rows,
     )
     conn.commit()
     return len(rows)
 
 
-def search_jobs(conn, q="", region="", hire_type="", include_closed=False, today=None):
-    """키워드/지역/고용형태로 검색. 기본은 마감 안 된 공고만, 마감 임박 순."""
-    today = today or date.today().strftime("%Y%m%d")
+def search_jobs(conn, q="", region="", hire_type="", source="", it_only=False,
+                include_closed=False, today=None):
+    """검색. 기본은 마감 안 된 공고만, 마감 임박 순."""
     sql = "SELECT * FROM jobs WHERE 1=1"
     params = []
     if q:
         sql += " AND (title LIKE ? OR inst_name LIKE ?)"
         params += [f"%{q}%", f"%{q}%"]
-    if region:
-        sql += " AND regions LIKE ?"
-        params.append(f"%{region}%")
-    if hire_type:
-        sql += " AND hire_types LIKE ?"
-        params.append(f"%{hire_type}%")
+    for col, val in (("regions", region), ("hire_types", hire_type), ("source", source)):
+        if val:  # '공무원'은 국가·지방공무원 둘 다 잡힘
+            sql += f" AND {col} LIKE ?"
+            params.append(f"%{val}%")
+    if it_only:
+        sql += " AND is_it = 1"
     if not include_closed:
         sql += " AND end_date >= ?"
-        params.append(today)
+        params.append(today or today_str())
     sql += " ORDER BY end_date ASC"
     return conn.execute(sql, params).fetchall()
+
+
+def _split_count(values, top=None):
+    """'서울,경기' 같은 쉼표 목록을 항목별로 세기."""
+    c = Counter(v.strip() for vs in values if vs for v in vs.split(",") if v.strip())
+    return c.most_common(top)
+
+
+def stats(conn, today=None):
+    """진행 중 공고 기준 통계."""
+    today = today or today_str()
+    week_end = (datetime.strptime(today, "%Y%m%d") + timedelta(days=7)).strftime("%Y%m%d")
+    open_ = "FROM jobs WHERE end_date >= :today"
+    p = {"today": today, "week_end": week_end}
+    one = lambda sql: conn.execute(sql, p).fetchone()[0]
+    rows = conn.execute(f"SELECT regions, ncs_fields {open_}", p).fetchall()
+    return {
+        "total": one(f"SELECT COUNT(*) {open_}"),
+        "it": one(f"SELECT COUNT(*) {open_} AND is_it = 1"),
+        "closing_week": one(f"SELECT COUNT(*) {open_} AND end_date <= :week_end"),
+        "headcount": one(f"SELECT COALESCE(SUM(headcount), 0) {open_}"),
+        "by_source": conn.execute(
+            f"SELECT source, COUNT(*) n {open_} GROUP BY source ORDER BY n DESC", p).fetchall(),
+        "top_insts": conn.execute(
+            f"SELECT inst_name, SUM(headcount) n {open_} AND headcount > 0 "
+            "GROUP BY inst_name ORDER BY n DESC LIMIT 10", p).fetchall(),
+        "by_region": _split_count(r["regions"] for r in rows),
+        "by_field": _split_count((r["ncs_fields"] for r in rows), top=10),
+    }
