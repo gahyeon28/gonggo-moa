@@ -13,7 +13,7 @@
 - [x] 직무 자동 분류(NCS 대분류) + 필터
 - [x] 채용 통계 페이지
 - [ ] 실제 API 키로 두 API 수집 확인 (응답이 예상과 다르면 collector.py 수정)
-- [ ] GitHub 저장소에 올리기
+- [x] GitHub 저장소에 올리기 (gahyeon28/gonggo-moa)
 
 ## 1.5단계: 자격 충족도 (핵심 기능)
 - [x] 알리오 지원자격·우대조건·학력 수집 (목록 API에 들어 있음, 실제 응답으로 확인)
@@ -29,9 +29,10 @@
 
 ## 2단계: 배포
 - [x] 날짜 계산을 한국 시간(KST) 기준으로 고정
-- [ ] Render(무료)로 배포, 환경변수에 SERVICE_KEY 등록
+- [x] Render(무료)로 배포 — https://gonggo-moa.onrender.com (Vercel은 SQLite를 못 써서 Render로 결정)
+- [ ] Render 환경변수에 SERVICE_KEY 등록 (API 키 발급 후)
 - [ ] 하루 1회 자동 수집 (GitHub Actions 또는 Render Cron)
-- [ ] README에 배포 주소, 화면 캡처 추가
+- [x] README에 배포 주소, 화면 캡처 추가
 
 ## 3단계: 기능 확장
 - [ ] 마감 D-3 알림 (잡알리오에도 있어 우선순위 낮음)

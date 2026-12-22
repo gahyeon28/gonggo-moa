@@ -2,6 +2,13 @@
 
 새 세션을 시작할 때 이 파일과 ROADMAP.md를 먼저 읽고 "다음에 할 일"부터 이어갑니다.
 
+## 2026-12-22 (3) GitHub 업로드
+- 저장소: https://github.com/gahyeon28/gonggo-moa (커밋 6개, 작성자를 gahyeon28로 바꿔서 올림)
+- **다음 세션부터는 zip이 아니라 이 저장소를 받아서(clone) 작업하고 push할 것**
+- 로컬 작업 폴더는 C:\dev\gonggo-moa (OneDrive 폴더 안에서는 git 작업이 파일 잠금으로 멈춰서 옮김)
+- Render 배포 완료: https://gonggo-moa.onrender.com (SERVICE_KEY 없이 예시 데이터로 동작 확인)
+  - Vercel은 SQLite를 쓸 수 없어서(읽기 전용 파일 시스템) Render 무료 플랜으로 결정
+
 ## 2026-12-22 (2) 실제 공고로 검증
 다른 공개 프로젝트가 저장해 둔 실제 알리오 응답(2026-11~12)으로 세 가지를 확인함
 - **필드:** 목록 API에 aplyQlfcCn·prefCondCn·prefCn·acbgCondNmLst가 다 들어 있음 (547건 전량을 목록 API로만 수집한 프로젝트 문서로 확인) → 상세 API 호출 코드 삭제
@@ -60,6 +67,5 @@
 1. 공공데이터포털에서 두 API 활용신청 → `SERVICE_KEY=... python collector.py`로 실제 수집 확인 (아직 실제 키로 호출해 본 적 없음)
    - 전체 공고로 '확인 필요' 비율 다시 측정, 확인 필요로 빠지는 문장을 보고 matcher 규칙 보강
    - 실제 데이터에서 '기타'로 빠지는 제목을 보고 JOB_KEYWORDS 보강
+   - 키를 받으면 Render Environment에 SERVICE_KEY 추가
 2. 자격증 시뮬레이션 기능 (ROADMAP 1.5단계)
-3. GitHub 저장소 만들고 올리기
-4. ROADMAP 2단계(배포) 시작
