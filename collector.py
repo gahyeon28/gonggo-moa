@@ -9,7 +9,7 @@ import os
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import db
@@ -93,13 +93,15 @@ def from_alio(it):
         "job_fields": classify(title, ncs),
         "recrut_se": it.get("recrutSeNm"), "headcount": it.get("recrutNope"),
         "start_date": it.get("pbancBgngYmd"), "end_date": it.get("pbancEndYmd"),
-        "url": it.get("srcUrl") or f"https://job.alio.go.kr/recruitview.do?idx={sn}",
+        # 외부 데이터라 http(s) 링크만 허용 (javascript: 같은 링크 차단)
+        "url": src if (src := it.get("srcUrl") or "").startswith(("http://", "https://"))
+        else f"https://job.alio.go.kr/recruitview.do?idx={sn}",
     }
 
 
 # ---------- 나라일터 (공무원·교육청) ----------
 def fetch_nara(key):
-    end = date.today()
+    end = db.today()
     params = {"serviceKey": key, "numOfRows": 1000,
               "Begin_de": (end - timedelta(days=NARA_DAYS)).isoformat(), "End_de": end.isoformat()}
     items, page = [], 1
@@ -137,9 +139,18 @@ def normalize(alio_items, nara_items):
     return rows
 
 
+SAMPLE_BASE = date(2026, 11, 6)  # 예시 데이터 날짜를 만든 기준일
+
+
 def load_sample():
+    """예시 데이터. 날짜를 오늘 기준으로 옮겨서 언제 실행해도 '진행 중' 공고가 보이게 함."""
     data = json.loads((Path(__file__).parent / "sample_jobs.json").read_text("utf-8"))
-    return normalize(data["alio"], data["nara"])
+    rows = normalize(data["alio"], data["nara"])
+    gap = db.today() - SAMPLE_BASE
+    for r in rows:
+        for k in ("start_date", "end_date"):
+            r[k] = (datetime.strptime(r[k], "%Y%m%d") + gap).strftime("%Y%m%d")
+    return rows
 
 
 def collect():

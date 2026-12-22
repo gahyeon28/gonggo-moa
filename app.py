@@ -3,7 +3,8 @@
 실행: uvicorn app:app --reload
 """
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import datetime
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
@@ -25,13 +26,13 @@ async def lifespan(app):
 
 
 app = FastAPI(title="공고모아", lifespan=lifespan)
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
 def d_day(end_date):
     if not (end_date or "").isdigit() or len(end_date) != 8:
         return "상시"
-    days = (datetime.strptime(end_date, "%Y%m%d").date() - date.today()).days
+    days = (datetime.strptime(end_date, "%Y%m%d").date() - db.today()).days
     return "D-Day" if days == 0 else f"D-{days}" if days > 0 else "마감"
 
 

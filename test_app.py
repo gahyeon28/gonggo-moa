@@ -1,7 +1,7 @@
 import collector
 import db
 
-TODAY = "20261106"
+TODAY = db.today_str()  # 예시 데이터 날짜가 오늘 기준으로 옮겨짐
 
 
 def make_conn():
@@ -21,6 +21,8 @@ def test_normalize_both_sources():
     assert rows["G800002"]["hire_types"] == "계약직"
     # 원문 링크가 없으면 알리오 상세 주소로 대체
     assert rows["A900004"]["url"].endswith("idx=900004")
+    bad = collector.from_alio({"recrutPblntSn": 1, "srcUrl": "javascript:alert(1)"})
+    assert bad["url"].startswith("https://job.alio.go.kr/")
 
 
 def test_job_classification():
@@ -96,3 +98,10 @@ def test_old_schema_is_rebuilt(tmp_path):
     old.commit(); old.close()
     conn = db.connect(path)
     assert db.upsert_jobs(conn, collector.load_sample()) == 10
+
+
+def test_sample_dates_follow_today(monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(db, "today", lambda: date(2027, 3, 1))
+    rows = {r["id"]: r for r in collector.load_sample()}
+    assert rows["A900001"]["end_date"] == "20270315"  # 원래 11/20 → 기준일(11/06)에서 14일 뒤

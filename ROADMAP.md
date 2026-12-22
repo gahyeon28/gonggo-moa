@@ -15,7 +15,7 @@
 - [ ] GitHub 저장소에 올리기
 
 ## 2단계: 배포
-- [ ] 날짜 계산을 한국 시간(KST) 기준으로 고정
+- [x] 날짜 계산을 한국 시간(KST) 기준으로 고정
 - [ ] Render(무료)로 배포, 환경변수에 SERVICE_KEY 등록
 - [ ] 하루 1회 자동 수집 (GitHub Actions 또는 Render Cron)
 - [ ] README에 배포 주소, 화면 캡처 추가

@@ -2,7 +2,7 @@
 import os
 import sqlite3
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 DB_PATH = os.environ.get("DB_PATH", "gonggo.db")
 SCHEMA_VERSION = 2  # jobs 테이블 구조를 바꾸면 1 올리기
@@ -38,8 +38,15 @@ def connect(path=None):
     return conn
 
 
+KST = timezone(timedelta(hours=9))  # 배포 서버는 보통 UTC라 한국 날짜로 고정 (한국은 서머타임 없음)
+
+
+def today():
+    return datetime.now(KST).date()
+
+
 def today_str():
-    return date.today().strftime("%Y%m%d")
+    return today().strftime("%Y%m%d")
 
 
 def upsert_jobs(conn, rows):
