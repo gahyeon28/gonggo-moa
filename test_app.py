@@ -110,12 +110,12 @@ def test_sample_dates_follow_today(monkeypatch):
 # ---------- 자격 충족도 ----------
 import matcher
 
-ME = matcher.clean_profile({"certs": ["정보처리기사", "SQLD"], "toeic": 750, "career": 0})
+ME = matcher.clean_profile({"certs": ["정보처리기사", "SQLD"], "toeic": 750, "career": 0, "edu": "대졸(4년)"})
 
 
 def sample_match(sn):
-    row = next(r for r in collector.load_sample() if r["id"] == f"A{sn}")
-    return matcher.match(row["qual_text"], row["pref_text"], ME)
+    r = next(r for r in collector.load_sample() if r["id"] == f"A{sn}")
+    return matcher.match(r["qual_text"], r["pref_text"], ME, r["edu_cond"], r["recrut_se"])
 
 
 def test_match_ok_with_preference_rate():
@@ -126,29 +126,61 @@ def test_match_ok_with_preference_rate():
     assert m["prefs"] == [(False, "정보보안기사"), (True, "SQLD")]
 
 
-def test_match_missing_required_wins_over_unsure():
-    m = sample_match(900003)  # 경력 3년 필요 + 판단 못 하는 '관련 분야 기사 이상'
+def test_match_by_field():
+    m = sample_match(900002)  # 공통 + (사무행정)(전산행정)(국제교류)
+    assert {f["name"]: f["status"] for f in m["fields"]} == {"사무행정": "no", "전산행정": "ok", "국제교류": "check"}
+    assert m["status"] == "ok"  # 가장 좋은 분야(전산행정) 기준
+    by = {f["name"]: f for f in m["fields"]}
+    assert by["사무행정"]["missing"] == ["컴퓨터활용능력 2급"]
+    assert by["전산행정"]["passed"] == ["정보처리기능사 / 전자계산기기능사"]  # 정보처리기사 → 기능사 이상 충족, 줄바꿈된 목록도 이어 읽음
+    assert by["국제교류"]["unsure"] == ["TOEIC 800점 이상 (다른 어학 시험으로 대체 가능)"]
+
+
+def test_match_structured_fields():
+    m = sample_match(900003)  # 경력직 공고 + 경력 3년 + 학력 대졸(4년) 이상
     assert m["status"] == "no"
-    assert m["missing"] == ["경력 3년 이상"]
-    assert m["prefs"][0] == (False, "빅데이터분석기사 / ADsP")  # 한 줄의 자격증은 '그중 하나'로 묶음
+    assert m["passed"] == ["학력 대졸(4년) 이상"]
+    assert m["missing"] == ["경력직 공고 (신입 불가)", "경력 3년 이상"]
+    high_school = dict(ME, edu="고졸")
+    assert matcher.match("", "", high_school, "대졸(4년),석사")["missing"] == ["학력 대졸(4년) 이상"]
+    assert matcher.match("", "", high_school, "학력무관")["status"] == "none"
+    assert matcher.match("", "", dict(ME, edu=""), "석사")["status"] == "none"  # 학력 안 고르면 판단 안 함
 
 
-def test_match_unsure_and_none():
+def test_match_attachment_pointer_is_unsure():
     m = sample_match(900005)
     assert m["status"] == "check"
-    assert m["unsure"] == ["관련 분야 자격증 소지자"]
-    assert (m["met"], m["total"]) == (1, 2)  # 정보처리기사 ✓, TOEIC 800 ✕
-    assert matcher.match("", "", ME)["status"] == "none"
+    assert "※ 분야별 응시자격은 첨부된 공고문 참고" in m["unsure"]
+
+
+# 실제 알리오 공고(2026-11~12) 지원자격 글에서 가져온 문장들
+def test_real_postings():
+    nia = ("- 블라인드 채용에 따른 학력, 전공, 성별, 어학성적 등 제한없음(단, 지원분야별 조건 상이)\n"
+           "[NIA의 일반직 정년(만 60세)을 초과한 자는 지원 불가]\n- 해외여행에 결격사유가 없는 자")
+    assert matcher.match(nia, "", ME)["status"] == "check"
+    doctors = ("[공통]\nㅇ 성별·연령·학력 제한 없음\nㅇ 의사 면허 보유자\n\n[임상교수]\nㅇ 전문의 자격증 보유자\n"
+               "ㅇ 임용예정일 기준 전임의 2년 이상 수료자 또는 이에 준하는 근무경력 2년 이상인 자(단, 군복무 경력자는 1년 10개월 이상)\n\n"
+               "[촉탁전문의]\nㅇ 전문의 자격증 보유자")
+    m = matcher.match(doctors, "", ME)
+    assert [f["name"] for f in m["fields"]] == ["임상교수", "촉탁전문의"]  # '(단, 군복무…)' 괄호 설명은 분야 아님
+    assert m["fields"][0]["missing"] == ["경력 2년 이상"] and m["status"] == "check"
+    boiler = "- 강원랜드 인사규정 상 채용 결격사유에 해당되지 않는 자(채용 결격사유 참조)\n- 병역필 또는 면제자"
+    assert matcher.match(boiler, "", ME)["status"] == "ok"  # 결격사유·병역 문구는 역량 조건이 아님
+    sections = "[모집분야/인원]\n응급의학과_응급전담전문의 3명\n\n[자격요건]\n[필수] 의사면허 및 모집분야 전문의 자격 소지자"
+    assert matcher.match(sections, "", ME)["unsure"] == ["[필수] 의사면허 및 모집분야 전문의 자격 소지자"]
+    assert matcher._header("[촉탁전문의]") == ("field", "촉탁전문의")  # '전문의' 안의 '문의'를 문의처로 착각하지 않음
+    assert matcher._header("공통자격") == ("req", None) and matcher._header("□ 응시자격") == ("req", None)
 
 
 def test_match_parsing_edge_cases():
-    req, pref, unsure = matcher.parse(
+    common, fields, pref = matcher.parse(
         "정보처리기사, 정보보안기사 중 1개 이상 소지자\n토익 스피킹 IM2 이상\n정보처리산업기사 소지자 가점", "")
-    assert req == (("cert", ("정보처리기사", "정보보안기사")),)
-    assert unsure == ("토익 스피킹 IM2 이상",)  # 토익 '스피킹'은 TOEIC 점수로 보지 않음
+    assert common["req"] == [("cert", ("정보처리기사", "정보보안기사"))]
+    assert common["other_lang"] and fields == []  # 토익 '스피킹'은 TOEIC 점수로 보지 않음
     assert pref == (("cert", ("정보처리산업기사",)),)  # '정보처리기사'와 헷갈리지 않음
-    assert matcher.parse("SQLP 우대", "")[1] == (("cert", ("SQLP",)),)
-    assert matcher.parse("ADsP 소지자", "")[0] == (("cert", ("ADsP",)),)  # ADP와 구분
+    assert matcher.parse("SQLP 우대", "")[2] == (("cert", ("SQLP",)),)
+    assert matcher.parse("ADsP 소지자", "")[0]["req"] == [("cert", ("ADsP",))]  # ADP와 구분
+    assert matcher.parse("[우대]\n① SQLD 소지자", "")[2] == (("cert", ("SQLD",)),)  # [우대] 제목 아래 항목
 
 
 def test_sort_order():
@@ -158,22 +190,9 @@ def test_sort_order():
 
 
 def test_clean_profile_rejects_bad_input():
-    p = matcher.clean_profile({"certs": ["정보처리기사", "<script>", 3], "toeic": "9999", "career": "abc"})
-    assert p == {"certs": ["정보처리기사"], "toeic": 990, "career": 0}
-    assert matcher.clean_profile("garbage") == {"certs": [], "toeic": 0, "career": 0}
-
-
-def test_recollect_keeps_fetched_qualification():
-    conn = make_conn()
-    db.save_detail(conn, 800001, "", "")  # 나라일터 id라 영향 없음
-    row = {r["id"]: r for r in collector.load_sample()}["A900002"]
-    db.upsert_jobs(conn, [dict(row, qual_text="", pref_text="", detail_done=0)])  # 목록만 다시 받은 상황
-    got = conn.execute("SELECT qual_text, detail_done FROM jobs WHERE id='A900002'").fetchone()
-    assert tuple(got) == ("제한 없음", 1)
-    conn.execute("UPDATE jobs SET detail_done=0 WHERE id='A900001'")
-    assert db.need_detail(conn, 10) == ["900001"]
-    db.save_detail(conn, "900001", "새 자격", "새 우대")
-    assert db.need_detail(conn, 10) == []
+    p = matcher.clean_profile({"certs": ["정보처리기사", "<script>", 3], "toeic": "9999", "career": "abc", "edu": "대학원"})
+    assert p == {"certs": ["정보처리기사"], "toeic": 990, "career": 0, "edu": ""}
+    assert matcher.clean_profile("garbage") == {"certs": [], "toeic": 0, "career": 0, "edu": ""}
 
 
 def test_profile_flow(tmp_path, monkeypatch):
@@ -184,10 +203,12 @@ def test_profile_flow(tmp_path, monkeypatch):
 
     with TestClient(app.app) as client:
         assert "내 스펙을 등록" in client.get("/").text
-        res = client.post("/profile", content="certs=%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EA%B8%B0%EC%82%AC&certs=SQLD&toeic=750&career=0",
+        res = client.post("/profile", content="certs=%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EA%B8%B0%EC%82%AC&certs=SQLD&toeic=750&career=0"
+                          "&edu=%EB%8C%80%EC%A1%B8%284%EB%85%84%29",
                           headers={"content-type": "application/x-www-form-urlencoded"})
         assert res.status_code == 200  # 저장 후 목록으로 이동
         assert "✓ 지원 가능" in res.text and "✕ 지원 불가" in res.text
+        assert "전산행정" in res.text and "대졸(4년)" in res.text  # 분야별 결과, 내 스펙 요약
         assert res.text.index("하반기 신입사원 공개채용") < res.text.index("데이터분석 경력직")  # 가능한 공고가 위로
         fit = client.get("/", params={"fit": "true"}).text
         assert "하반기 신입사원 공개채용" in fit and "데이터분석 경력직" not in fit

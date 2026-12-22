@@ -70,7 +70,8 @@ def index(request: Request, q: str = "", region: str = "", hire_type: str = "", 
         jobs = db.search_jobs(conn, q.strip(), region, hire_type, source, job, include_closed=closed)
     profile = read_profile(request)
     if profile:
-        results = [(j, matcher.match(j["qual_text"], j["pref_text"], profile)) for j in jobs]
+        results = [(j, matcher.match(j["qual_text"], j["pref_text"], profile, j["edu_cond"], j["recrut_se"]))
+                   for j in jobs]
         if fit:
             results = [r for r in results if r[1]["status"] == "ok"]
         results.sort(key=lambda r: matcher.sort_key(r[1]))  # 안정 정렬이라 같은 그룹 안에서는 마감 임박 순 유지
@@ -86,7 +87,8 @@ def index(request: Request, q: str = "", region: str = "", hire_type: str = "", 
 @app.get("/profile")
 def profile_page(request: Request):
     profile = read_profile(request) or matcher.clean_profile({})
-    return templates.TemplateResponse(request, "profile.html", {"profile": profile, "certs": matcher.CERTS})
+    return templates.TemplateResponse(request, "profile.html", {"profile": profile, "certs": matcher.CERTS,
+                                                               "edu_levels": matcher.EDU_LEVELS})
 
 
 @app.post("/profile")
@@ -98,7 +100,8 @@ async def save_profile(request: Request):
         return res
     profile = matcher.clean_profile({"certs": form.get("certs", []),
                                      "toeic": (form.get("toeic") or ["0"])[0],
-                                     "career": (form.get("career") or ["0"])[0]})
+                                     "career": (form.get("career") or ["0"])[0],
+                                     "edu": (form.get("edu") or [""])[0]})
     value = base64.urlsafe_b64encode(json.dumps(profile).encode()).decode()
     res.set_cookie(PROFILE_COOKIE, value, max_age=60 * 60 * 24 * 365, httponly=True, samesite="lax")
     return res

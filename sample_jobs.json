@@ -13,7 +13,8 @@
       "pbancEndYmd": "20261120",
       "srcUrl": "https://job.alio.go.kr",
       "aplyQlfcCn": "학력·연령 제한 없음\n전산직: 정보처리기사 소지자\nTOEIC 700점 이상",
-      "prefCn": "정보보안기사 소지자 가점 5%\nSQLD 소지자 가점 3%\n취업지원대상자 가점"
+      "prefCn": "정보보안기사 소지자 가점 5%\nSQLD 소지자 가점 3%\n취업지원대상자 가점",
+      "acbgCondNmLst": "학력무관"
     },
     {
       "recrutPblntSn": 900002,
@@ -27,8 +28,9 @@
       "pbancBgngYmd": "20261101",
       "pbancEndYmd": "20261112",
       "srcUrl": "https://job.alio.go.kr",
-      "aplyQlfcCn": "제한 없음",
-      "prefCn": "컴퓨터활용능력 1급 소지자 우대"
+      "aplyQlfcCn": "[공통]\nㅇ 성별, 학력 및 연령 제한 없음\nㅇ 인사규정에 의한 임용 결격사유가 없는 자\n\n(사무행정)\nㅇ 컴퓨터활용능력 2급 이상 소지자\n\n(전산행정)\nㅇ 정보처리기능사, 전자계산기기능사,\n   정보보안기능사 이상 자격증 중 1개 이상 소지\n\n(국제교류)\n공인 영어성적 기준 점수 이상인 자\nㅇ TOEIC 800점\nㅇ OPIc IM3",
+      "prefCn": "컴퓨터활용능력 1급 소지자 우대",
+      "acbgCondNmLst": "학력무관"
     },
     {
       "recrutPblntSn": 900003,
@@ -43,7 +45,8 @@
       "pbancEndYmd": "20261204",
       "srcUrl": "https://job.alio.go.kr",
       "aplyQlfcCn": "데이터 분석 관련 경력 3년 이상\n관련 분야 기사 이상 자격 소지자",
-      "prefCn": "빅데이터분석기사 또는 ADsP 소지자 우대\nSQLP 소지자 우대"
+      "prefCn": "빅데이터분석기사 또는 ADsP 소지자 우대\nSQLP 소지자 우대",
+      "acbgCondNmLst": "대졸(4년),석사"
     },
     {
       "recrutPblntSn": 900004,
@@ -57,7 +60,8 @@
       "pbancBgngYmd": "20261020",
       "pbancEndYmd": "20261030",
       "aplyQlfcCn": "제한 없음",
-      "prefCn": ""
+      "prefCn": "",
+      "acbgCondNmLst": "학력무관"
     },
     {
       "recrutPblntSn": 900005,
@@ -71,8 +75,9 @@
       "pbancBgngYmd": "20261106",
       "pbancEndYmd": "20270115",
       "srcUrl": "https://job.alio.go.kr",
-      "aplyQlfcCn": "관련 분야 자격증 소지자",
-      "prefCn": "정보처리기사 소지자 우대\nTOEIC 800점 이상 우대"
+      "aplyQlfcCn": "ㅇ 블라인드 채용에 따른 학력, 전공, 성별, 어학성적 등 제한없음(단, 지원분야별 조건 상이)\n※ 분야별 응시자격은 첨부된 공고문 참고",
+      "prefCn": "정보처리기사 소지자 우대\nTOEIC 800점 이상 우대",
+      "acbgCondNmLst": "학력무관"
     }
   ],
   "nara": [

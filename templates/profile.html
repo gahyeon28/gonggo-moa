@@ -27,10 +27,16 @@
     </div>
   </fieldset>
   <fieldset>
-    <legend>어학·경력</legend>
+    <legend>학력·어학·경력</legend>
     <div class="nums">
       <label for="toeic">TOEIC 점수
         <input id="toeic" type="number" name="toeic" min="0" max="990" step="5" value="{{ profile.toeic or '' }}" placeholder="없으면 비워 두기">
+      </label>
+      <label for="edu">최종 학력 (졸업예정 포함)
+        <select id="edu" name="edu" style="font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px;">
+          <option value="">선택 안 함</option>
+          {% for e in edu_levels %}<option {% if e == profile.edu %}selected{% endif %}>{{ e }}</option>{% endfor %}
+        </select>
       </label>
       <label for="career">관련 경력 (년)
         <input id="career" type="number" name="career" min="0" max="50" value="{{ profile.career }}">

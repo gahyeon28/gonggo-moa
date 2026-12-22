@@ -15,9 +15,6 @@ from pathlib import Path
 import db
 
 ALIO_URL = "https://apis.data.go.kr/1051000/recruitment/list"   # 재정경제부 공공기관 채용정보
-ALIO_DETAIL_URL = "https://apis.data.go.kr/1051000/recruitment/detail"
-# shortcut: 개발계정은 하루 1,000회 제한이라 한 번에 상세는 300건까지만. 운영계정 승인 후 늘릴 것
-MAX_DETAIL_PER_RUN = 300
 NARA_URL = "https://apis.data.go.kr/1760000/PblJobService/getList"  # 인사혁신처 공공취업정보(나라일터)
 NARA_DAYS = 60  # 나라일터는 '등록일' 기준 조회라 최근 N일 등록분만 받음
 
@@ -94,13 +91,6 @@ def alio_texts(it):
     return (it.get("aplyQlfcCn") or "").strip(), pref.strip()
 
 
-def fetch_alio_detail(key, sn):
-    data = json.loads(get(ALIO_DETAIL_URL, {"serviceKey": key, "resultType": "json", "sn": sn}))
-    if str(data.get("resultCode")) != "200":
-        raise RuntimeError(f"알리오 상세 API 오류 {data.get('resultCode')}: {data.get('resultMsg')}")
-    return alio_texts(data.get("result") or {})
-
-
 def from_alio(it):
     sn, title, ncs = it.get("recrutPblntSn"), (it.get("recrutPbancTtl") or "").strip(), it.get("ncsCdNmLst")
     qual, pref = alio_texts(it)
@@ -113,8 +103,8 @@ def from_alio(it):
         # 외부 데이터라 http(s) 링크만 허용 (javascript: 같은 링크 차단)
         "url": src if (src := it.get("srcUrl") or "").startswith(("http://", "https://"))
         else f"https://job.alio.go.kr/recruitview.do?idx={sn}",
-        # 목록 응답에 지원자격이 이미 들어 있으면 상세 API를 부르지 않음
-        "qual_text": qual, "pref_text": pref, "detail_done": int("aplyQlfcCn" in it),
+        # 목록 API에 지원자격·우대·학력이 들어 있음 (실제 응답 확인, 상세 API 불필요)
+        "qual_text": qual, "pref_text": pref, "edu_cond": it.get("acbgCondNmLst"),
     }
 
 
@@ -187,21 +177,8 @@ def collect():
         rows = normalize(raw["알리오"], raw["나라일터"])
     with db.connect() as conn:
         n = db.upsert_jobs(conn, rows)
-        print(f"{'API' if key else '샘플'}에서 공고 {n}건 저장")
-        if key:
-            collect_details(conn, key)
+    print(f"{'API' if key else '샘플'}에서 공고 {n}건 저장")
     return n
-
-
-def collect_details(conn, key):
-    sns = db.need_detail(conn, MAX_DETAIL_PER_RUN)
-    for i, sn in enumerate(sns):
-        try:
-            db.save_detail(conn, sn, *fetch_alio_detail(key, sn))
-        except Exception as e:  # 호출 한도 초과 등: 받은 것까지만 저장하고 다음 수집 때 이어서
-            print(f"[알리오 상세] {i}/{len(sns)}건 받고 중단: {e}")
-            return
-    print(f"[알리오 상세] 지원자격 {len(sns)}건 저장")
 
 
 if __name__ == "__main__":
