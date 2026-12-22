@@ -2,6 +2,13 @@
 
 새 세션을 시작할 때 이 파일과 ROADMAP.md를 먼저 읽고 "다음에 할 일"부터 이어갑니다.
 
+## 2026-11-06 (3) 직무 분류 전체로 확장
+- IT 여부(is_it) 대신 직무(job_fields) 컬럼: NCS 대분류 25개 + '기타'
+  - 알리오: NCS(ncsCdNmLst) + 제목 키워드 / 나라일터: 제목 키워드만 (collector.JOB_KEYWORDS, classify)
+- 목록에 '직무' 필터·배지, 통계에 '직무별 공고 수' (공무원 공고 포함)
+- DB에 PRAGMA user_version으로 구조 버전 관리 (바뀌면 jobs 테이블을 지우고 새로 만듦, 캐시라 괜찮음)
+- 테스트 7개 통과
+
 ## 2026-11-06 (2) 기획 보완
 - 차별점 정리: 공공기관 + 공무원 통합 / 전산·IT 직무 특화 / 채용 통계
 - 나라일터 API 추가: `https://apis.data.go.kr/1760000/PblJobService/getList` (XML, Begin_de·End_de=yyyy-mm-dd 등록일 기준, numOfRows 큰 값 가능)
@@ -21,5 +28,6 @@
 
 ## 다음에 할 일
 1. 공공데이터포털에서 두 API 활용신청 → `SERVICE_KEY=... python collector.py`로 실제 수집 확인 (아직 실제 키로 호출해 본 적 없음)
+   - 실제 데이터에서 '기타'로 빠지는 제목을 보고 JOB_KEYWORDS 보강
 2. GitHub 저장소 만들고 올리기
 3. ROADMAP 2단계(배포) 시작

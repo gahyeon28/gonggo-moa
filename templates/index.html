@@ -7,7 +7,6 @@
   input[type=search], select { font: inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; min-width: 96px; }
   input[type=search] { min-width: 190px; }
   .check { flex-direction:row; align-items:center; padding-bottom:9px; }
-  .check.it { color: var(--it); font-weight:600; }
   button { font: inherit; padding:8px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
   .count { color: var(--muted); margin: 18px 0 8px; font-size: 14px; }
   ul { list-style:none; padding:0; margin:0 0 40px; }
@@ -46,7 +45,12 @@
       {% for h in hire_types %}<option {% if h == hire_type %}selected{% endif %}>{{ h }}</option>{% endfor %}
     </select>
   </label>
-  <label class="check it"><input type="checkbox" name="it" value="true" {% if it %}checked{% endif %}> 전산·IT 직무만</label>
+  <label>직무
+    <select name="job">
+      <option value="">전체</option>
+      {% for f in job_fields %}<option value="{{ f }}" {% if f == job %}selected{% endif %}>{{ f|replace('.', '·') }}{% if f == '정보통신' %} (전산·IT){% endif %}</option>{% endfor %}
+    </select>
+  </label>
   <label class="check"><input type="checkbox" name="closed" value="true" {% if closed %}checked{% endif %}> 마감 포함</label>
   <button type="submit">검색</button>
 </form>
@@ -63,7 +67,7 @@
     <div>
       <div class="inst">
         <span class="badge {% if j.source != '공공기관' %}gov{% endif %}">{{ j.source }}</span>
-        {% if j.is_it %}<span class="badge it">전산·IT</span>{% endif %}
+        {% for f in j.job_fields.split(',') %}<span class="badge {% if f == '정보통신' %}it{% else %}job{% endif %}">{{ f|replace('.', '·') }}</span>{% endfor %}
         {{ j.inst_name }}
       </div>
       <a class="title" href="{{ j.url }}" target="_blank" rel="noopener">{{ j.title }}</a>

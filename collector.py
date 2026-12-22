@@ -23,13 +23,46 @@ NARA_INST = {"g01": "국가공무원", "g02": "지방공무원", "g03": "공공�
 NARA_TYPE = {"e01": "공개경쟁채용", "e02": "경력경쟁채용", "e03": "계약직", "e04": "행정지원인력",
              "e06": "공모직위", "e07": "전입공모"}
 
-# shortcut: 제목 키워드로 IT 직무를 분류함. 오분류가 보이면 키워드를 조정하거나 상세 내용 기반 분류로 바꿀 것
-IT_KEYWORDS = ["전산", "정보통신", "정보보호", "정보보안", "정보화", "정보기술", "IT", "ICT",
-               "데이터", "소프트웨어", "네트워크", "빅데이터", "인공지능", "AI", "디지털"]
+# 직무 분류 기준: NCS 대분류 (알리오 ncsCdNmLst와 같은 이름). 나라일터는 NCS가 없어 제목 키워드로 분류
+# shortcut: 키워드 기반이라 오분류·미분류가 생김. 실제 데이터에서 '기타'로 빠지는 제목을 보고 키워드를 보강할 것
+JOB_KEYWORDS = {
+    "사업관리": ["사업관리", "프로젝트관리", "PM"],
+    "경영.회계.사무": ["행정", "사무", "회계", "경리", "인사", "총무", "기획", "감사", "세무", "관세", "통계"],
+    "금융.보험": ["금융", "보험", "투자", "자산운용", "리스크"],
+    "교육.자연.사회과학": ["교사", "강사", "교원", "교수", "사서", "학예"],
+    "법률.경찰.소방.교도.국방": ["경찰", "소방", "교정", "교도", "군무원", "법무", "법률", "변호사",
+                           "보호관찰", "출입국", "경호", "검찰"],
+    "보건.의료": ["간호", "보건", "의료", "의사", "약사", "약무", "방사선", "임상", "물리치료", "치위생"],
+    "사회복지.종교": ["사회복지", "복지", "상담", "보육", "돌봄", "요양"],
+    "문화.예술.디자인.방송": ["디자인", "방송", "예술", "문화", "홍보", "영상", "콘텐츠"],
+    "운전.운송": ["운전", "운송", "항해", "선박", "기관사", "철도", "항공", "집배"],
+    "영업판매": ["영업", "판매", "마케팅"],
+    "경비.청소": ["경비", "청원경찰", "미화", "청소"],
+    "이용.숙박.여행.오락.스포츠": ["체육", "스포츠", "관광", "여행", "숙박"],
+    "음식서비스": ["조리", "급식", "영양"],
+    "건설": ["건축", "토목", "시설", "조경", "도시계획", "지적", "측량", "건설"],
+    "기계": ["기계", "정비", "설비"],
+    "재료": ["재료", "금속"],
+    "화학": ["화공", "화학", "바이오", "생명"],
+    "섬유.의복": ["섬유", "의복", "봉제"],
+    "전기.전자": ["전기", "전자", "반도체"],
+    "정보통신": ["전산", "정보통신", "정보보호", "정보보안", "정보화", "정보기술", "IT", "ICT",
+             "데이터", "소프트웨어", "네트워크", "인공지능", "AI", "디지털"],
+    "식품가공": ["식품"],
+    "인쇄.목재.가구.공예": ["인쇄", "목공", "가구", "공예"],
+    "환경.에너지.안전": ["환경", "에너지", "안전", "원자력", "방재"],
+    "농림어업": ["농업", "농촌지도", "임업", "산림", "수산", "축산", "수의", "어업", "녹지"],
+    "연구": ["연구"],
+}
+JOB_FIELDS = list(JOB_KEYWORDS) + ["기타"]
 
 
-def is_it(title, ncs_fields=""):
-    return int("정보통신" in (ncs_fields or "") or any(k in (title or "") for k in IT_KEYWORDS))
+def classify(title, ncs_fields=""):
+    """NCS 분류(있으면) + 제목 키워드로 직무를 정해 '정보통신,경영.회계.사무' 형태로 반환."""
+    fields = [f.strip() for f in (ncs_fields or "").split(",") if f.strip()]
+    fields += [f for f, kws in JOB_KEYWORDS.items()
+               if f not in fields and any(k in (title or "") for k in kws)]
+    return ",".join(fields) or "기타"
 
 
 def get(url, params):
@@ -56,11 +89,11 @@ def from_alio(it):
     sn, title, ncs = it.get("recrutPblntSn"), (it.get("recrutPbancTtl") or "").strip(), it.get("ncsCdNmLst")
     return {
         "id": f"A{sn}", "source": "공공기관", "title": title, "inst_name": it.get("instNm"),
-        "hire_types": it.get("hireTypeNmLst"), "regions": it.get("workRgnNmLst"), "ncs_fields": ncs,
+        "hire_types": it.get("hireTypeNmLst"), "regions": it.get("workRgnNmLst"),
+        "job_fields": classify(title, ncs),
         "recrut_se": it.get("recrutSeNm"), "headcount": it.get("recrutNope"),
         "start_date": it.get("pbancBgngYmd"), "end_date": it.get("pbancEndYmd"),
         "url": it.get("srcUrl") or f"https://job.alio.go.kr/recruitview.do?idx={sn}",
-        "is_it": is_it(title, ncs),
     }
 
 
@@ -91,11 +124,10 @@ def from_nara(it):
     kind = next((NARA_TYPE[c] for c in codes if c in NARA_TYPE), "")
     return {
         "id": f"G{it['idx']}", "source": inst, "title": title, "inst_name": it.get("insttname"),
-        "hire_types": "계약직" if kind == "계약직" else "", "regions": "", "ncs_fields": "",
+        "hire_types": "계약직" if kind == "계약직" else "", "regions": "", "job_fields": classify(title),
         "recrut_se": kind, "headcount": None,
         "start_date": it.get("regdate"), "end_date": it.get("enddate"),
         "url": f"https://www.gojobs.go.kr/apmView.do?empmnsn={it['idx']}",
-        "is_it": is_it(title),
     }
 
 

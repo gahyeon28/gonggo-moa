@@ -4,8 +4,8 @@ import sqlite3
 from collections import Counter
 from datetime import date, datetime, timedelta
 
-# 테이블 구조가 바뀌어 파일명도 바꿈 (예전 jobs.db는 무시됨)
 DB_PATH = os.environ.get("DB_PATH", "gonggo.db")
+SCHEMA_VERSION = 2  # jobs 테이블 구조를 바꾸면 1 올리기
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -15,23 +15,25 @@ CREATE TABLE IF NOT EXISTS jobs (
     inst_name   TEXT,
     hire_types  TEXT,                  -- 예: "정규직,청년인턴"
     regions     TEXT,                  -- 예: "서울,경기" (나라일터는 비어 있음)
-    ncs_fields  TEXT,                  -- NCS 직무분야 (알리오만)
+    job_fields  TEXT NOT NULL,         -- 직무 (NCS 대분류, 예: "정보통신,경영.회계.사무" / 없으면 "기타")
     recrut_se   TEXT,                  -- 신입/경력, 공개경쟁채용 등
     headcount   INTEGER,               -- 채용 인원 (알리오만)
     start_date  TEXT,                  -- YYYYMMDD
     end_date    TEXT,                  -- YYYYMMDD
-    url         TEXT,
-    is_it       INTEGER NOT NULL DEFAULT 0  -- 전산·IT 직무 여부 (수집할 때 분류)
+    url         TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_end_date ON jobs(end_date);
 """
-COLUMNS = ["id", "source", "title", "inst_name", "hire_types", "regions", "ncs_fields",
-           "recrut_se", "headcount", "start_date", "end_date", "url", "is_it"]
+COLUMNS = ["id", "source", "title", "inst_name", "hire_types", "regions", "job_fields",
+           "recrut_se", "headcount", "start_date", "end_date", "url"]
 
 
 def connect(path=None):
     conn = sqlite3.connect(path or DB_PATH)
     conn.row_factory = sqlite3.Row
+    if conn.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+        # jobs는 API에서 다시 받으면 되는 캐시라 구조가 바뀌면 지우고 새로 만듦
+        conn.executescript(f"DROP TABLE IF EXISTS jobs; PRAGMA user_version = {SCHEMA_VERSION};")
     conn.executescript(SCHEMA)
     return conn
 
@@ -52,7 +54,7 @@ def upsert_jobs(conn, rows):
     return len(rows)
 
 
-def search_jobs(conn, q="", region="", hire_type="", source="", it_only=False,
+def search_jobs(conn, q="", region="", hire_type="", source="", job="",
                 include_closed=False, today=None):
     """검색. 기본은 마감 안 된 공고만, 마감 임박 순."""
     sql = "SELECT * FROM jobs WHERE 1=1"
@@ -60,12 +62,10 @@ def search_jobs(conn, q="", region="", hire_type="", source="", it_only=False,
     if q:
         sql += " AND (title LIKE ? OR inst_name LIKE ?)"
         params += [f"%{q}%", f"%{q}%"]
-    for col, val in (("regions", region), ("hire_types", hire_type), ("source", source)):
+    for col, val in (("regions", region), ("hire_types", hire_type), ("source", source), ("job_fields", job)):
         if val:  # '공무원'은 국가·지방공무원 둘 다 잡힘
             sql += f" AND {col} LIKE ?"
             params.append(f"%{val}%")
-    if it_only:
-        sql += " AND is_it = 1"
     if not include_closed:
         sql += " AND end_date >= ?"
         params.append(today or today_str())
@@ -86,10 +86,10 @@ def stats(conn, today=None):
     open_ = "FROM jobs WHERE end_date >= :today"
     p = {"today": today, "week_end": week_end}
     one = lambda sql: conn.execute(sql, p).fetchone()[0]
-    rows = conn.execute(f"SELECT regions, ncs_fields {open_}", p).fetchall()
+    rows = conn.execute(f"SELECT regions, job_fields {open_}", p).fetchall()
     return {
         "total": one(f"SELECT COUNT(*) {open_}"),
-        "it": one(f"SELECT COUNT(*) {open_} AND is_it = 1"),
+        "it": one(f"SELECT COUNT(*) {open_} AND job_fields LIKE '%정보통신%'"),
         "closing_week": one(f"SELECT COUNT(*) {open_} AND end_date <= :week_end"),
         "headcount": one(f"SELECT COALESCE(SUM(headcount), 0) {open_}"),
         "by_source": conn.execute(
@@ -98,5 +98,5 @@ def stats(conn, today=None):
             f"SELECT inst_name, SUM(headcount) n {open_} AND headcount > 0 "
             "GROUP BY inst_name ORDER BY n DESC LIMIT 10", p).fetchall(),
         "by_region": _split_count(r["regions"] for r in rows),
-        "by_field": _split_count((r["ncs_fields"] for r in rows), top=10),
+        "by_field": _split_count(r["job_fields"] for r in rows),
     }

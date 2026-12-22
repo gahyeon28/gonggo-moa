@@ -22,7 +22,7 @@
 <table>
   {% for name, n in rows %}
   <tr>
-    <td class="name" title="{{ name }}">{{ name }}</td>
+    <td class="name" title="{{ name }}">{{ name|replace('.', '·') }}</td>
     <td><div class="bar" style="width: {{ (n / mx * 100)|round(1) }}%"></div></td>
     <td class="num">{{ n }}{{ unit }}</td>
   </tr>
@@ -56,9 +56,9 @@
     <div class="card">{{ bars(s.top_insts, "명") }}</div>
   </section>
   <section>
-    <h2>직무분야(NCS) TOP 10</h2>
+    <h2>직무별 공고 수</h2>
     <div class="card">{{ bars(s.by_field, "건") }}
-      <p class="note">공공기관 공고 기준</p></div>
+      <p class="note">NCS 대분류 기준. 공무원 공고는 제목으로 분류 (한 공고가 여러 직무면 각각 셈)</p></div>
   </section>
 </div>
 {% endblock %}

@@ -21,6 +21,7 @@
   .badge { display:inline-block; font-size:12px; padding:1px 7px; border-radius:6px; background:#f2f4f7; color:var(--muted); margin-right:4px; }
   .badge.it { background:#e6f6f2; color:var(--it); }
   .badge.gov { background:#fff4e5; color:#b54708; }
+  .badge.job { background:#f4f3ff; color:#5925dc; }
 </style>
 {% block style %}{% endblock %}
 </head>
@@ -33,7 +34,7 @@
       <a href="/stats" {% if request.url.path == '/stats' %}aria-current="page"{% endif %}>채용 통계</a>
     </nav>
   </div>
-  <p>공공기관과 공무원 채용공고를 한곳에서. 전산·IT 직무만 골라 보고, 마감 임박 순으로 확인하세요.</p>
+  <p>공공기관과 공무원 채용공고를 한곳에서. 직무별로 골라 보고, 마감 임박 순으로 확인하세요.</p>
   {% block header %}{% endblock %}
 </header>
 <main>

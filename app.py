@@ -45,12 +45,13 @@ templates.env.filters["fmt"] = fmt
 
 @app.get("/")
 def index(request: Request, q: str = "", region: str = "", hire_type: str = "", source: str = "",
-          it: bool = False, closed: bool = False):
+          job: str = "", closed: bool = False):
     with db.connect() as conn:
-        jobs = db.search_jobs(conn, q.strip(), region, hire_type, source, it_only=it, include_closed=closed)
+        jobs = db.search_jobs(conn, q.strip(), region, hire_type, source, job, include_closed=closed)
     return templates.TemplateResponse(request, "index.html", {
-        "jobs": jobs, "q": q, "region": region, "hire_type": hire_type, "source": source, "it": it,
+        "jobs": jobs, "q": q, "region": region, "hire_type": hire_type, "source": source, "job": job,
         "closed": closed, "regions": REGIONS, "hire_types": HIRE_TYPES, "sources": SOURCES,
+        "job_fields": collector.JOB_FIELDS,
     })
 
 
