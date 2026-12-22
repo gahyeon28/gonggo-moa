@@ -1,17 +1,140 @@
 {
   "alio": [
-    {"recrutPblntSn": 900001, "recrutPbancTtl": "[예시] 2026년 하반기 신입사원 공개채용 (전산직 포함)", "instNm": "예시정보공단", "hireTypeNmLst": "정규직", "workRgnNmLst": "대전", "ncsCdNmLst": "정보통신,경영.회계.사무", "recrutSeNm": "신입", "recrutNope": 25, "pbancBgngYmd": "20261102", "pbancEndYmd": "20261120", "srcUrl": "https://job.alio.go.kr"},
-    {"recrutPblntSn": 900002, "recrutPbancTtl": "[예시] 체험형 청년인턴 채용", "instNm": "예시에너지공사", "hireTypeNmLst": "청년인턴(체험형)", "workRgnNmLst": "서울,경기", "ncsCdNmLst": "경영.회계.사무", "recrutSeNm": "신입", "recrutNope": 40, "pbancBgngYmd": "20261101", "pbancEndYmd": "20261112", "srcUrl": "https://job.alio.go.kr"},
-    {"recrutPblntSn": 900003, "recrutPbancTtl": "[예시] 데이터분석 경력직 채용", "instNm": "예시데이터진흥원", "hireTypeNmLst": "무기계약직", "workRgnNmLst": "세종", "ncsCdNmLst": "정보통신", "recrutSeNm": "경력", "recrutNope": 3, "pbancBgngYmd": "20261105", "pbancEndYmd": "20261204", "srcUrl": "https://job.alio.go.kr"},
-    {"recrutPblntSn": 900004, "recrutPbancTtl": "[예시] 기간제 사무보조 채용", "instNm": "예시교통공단", "hireTypeNmLst": "계약직", "workRgnNmLst": "부산", "ncsCdNmLst": "경영.회계.사무", "recrutSeNm": "신입+경력", "recrutNope": 2, "pbancBgngYmd": "20261020", "pbancEndYmd": "20261030"},
-    {"recrutPblntSn": 900005, "recrutPbancTtl": "[예시] 2027년 상반기 정규직 채용 사전공고", "instNm": "예시환경공단", "hireTypeNmLst": "정규직", "workRgnNmLst": "인천,경기", "ncsCdNmLst": "환경.에너지.안전,정보통신", "recrutSeNm": "신입", "recrutNope": 60, "pbancBgngYmd": "20261106", "pbancEndYmd": "20270115", "srcUrl": "https://job.alio.go.kr"}
+    {
+      "recrutPblntSn": 900001,
+      "recrutPbancTtl": "[예시] 2026년 하반기 신입사원 공개채용 (전산직 포함)",
+      "instNm": "예시정보공단",
+      "hireTypeNmLst": "정규직",
+      "workRgnNmLst": "대전",
+      "ncsCdNmLst": "정보통신,경영.회계.사무",
+      "recrutSeNm": "신입",
+      "recrutNope": 25,
+      "pbancBgngYmd": "20261102",
+      "pbancEndYmd": "20261120",
+      "srcUrl": "https://job.alio.go.kr",
+      "aplyQlfcCn": "학력·연령 제한 없음\n전산직: 정보처리기사 소지자\nTOEIC 700점 이상",
+      "prefCn": "정보보안기사 소지자 가점 5%\nSQLD 소지자 가점 3%\n취업지원대상자 가점"
+    },
+    {
+      "recrutPblntSn": 900002,
+      "recrutPbancTtl": "[예시] 체험형 청년인턴 채용",
+      "instNm": "예시에너지공사",
+      "hireTypeNmLst": "청년인턴(체험형)",
+      "workRgnNmLst": "서울,경기",
+      "ncsCdNmLst": "경영.회계.사무",
+      "recrutSeNm": "신입",
+      "recrutNope": 40,
+      "pbancBgngYmd": "20261101",
+      "pbancEndYmd": "20261112",
+      "srcUrl": "https://job.alio.go.kr",
+      "aplyQlfcCn": "제한 없음",
+      "prefCn": "컴퓨터활용능력 1급 소지자 우대"
+    },
+    {
+      "recrutPblntSn": 900003,
+      "recrutPbancTtl": "[예시] 데이터분석 경력직 채용",
+      "instNm": "예시데이터진흥원",
+      "hireTypeNmLst": "무기계약직",
+      "workRgnNmLst": "세종",
+      "ncsCdNmLst": "정보통신",
+      "recrutSeNm": "경력",
+      "recrutNope": 3,
+      "pbancBgngYmd": "20261105",
+      "pbancEndYmd": "20261204",
+      "srcUrl": "https://job.alio.go.kr",
+      "aplyQlfcCn": "데이터 분석 관련 경력 3년 이상\n관련 분야 기사 이상 자격 소지자",
+      "prefCn": "빅데이터분석기사 또는 ADsP 소지자 우대\nSQLP 소지자 우대"
+    },
+    {
+      "recrutPblntSn": 900004,
+      "recrutPbancTtl": "[예시] 기간제 사무보조 채용",
+      "instNm": "예시교통공단",
+      "hireTypeNmLst": "계약직",
+      "workRgnNmLst": "부산",
+      "ncsCdNmLst": "경영.회계.사무",
+      "recrutSeNm": "신입+경력",
+      "recrutNope": 2,
+      "pbancBgngYmd": "20261020",
+      "pbancEndYmd": "20261030",
+      "aplyQlfcCn": "제한 없음",
+      "prefCn": ""
+    },
+    {
+      "recrutPblntSn": 900005,
+      "recrutPbancTtl": "[예시] 2027년 상반기 정규직 채용 사전공고",
+      "instNm": "예시환경공단",
+      "hireTypeNmLst": "정규직",
+      "workRgnNmLst": "인천,경기",
+      "ncsCdNmLst": "환경.에너지.안전,정보통신",
+      "recrutSeNm": "신입",
+      "recrutNope": 60,
+      "pbancBgngYmd": "20261106",
+      "pbancEndYmd": "20270115",
+      "srcUrl": "https://job.alio.go.kr",
+      "aplyQlfcCn": "관련 분야 자격증 소지자",
+      "prefCn": "정보처리기사 소지자 우대\nTOEIC 800점 이상 우대"
+    }
   ],
   "nara": [
-    {"idx": "800001", "title": "[예시] 2026년도 제2회 지방공무원 전산직 경력경쟁임용시험 시행계획 공고", "insttname": "예시도청", "type01": "e02", "type02": "g02", "regdate": "20261103", "enddate": "20261117", "areacode": "00000"},
-    {"idx": "800002", "title": "[예시] 2026년 하반기 행정사무 공무직 채용 공고", "insttname": "예시부 운영지원과", "type01": "e03", "type02": "g01", "regdate": "20261104", "enddate": "20261110", "areacode": "00000"},
-    {"idx": "800003", "title": "[예시] 교육공무직원(정보화 실무원) 채용 공고", "insttname": "예시교육청", "type01": "e01", "type02": "g04", "regdate": "20261105", "enddate": "20261125", "areacode": "00000"},
-    {"idx": "800004", "title": "[예시] 2026년 경력경쟁채용 최종합격자 발표", "insttname": "예시청", "type01": "e02", "type02": "g01", "regdate": "20261102", "enddate": "20261130", "areacode": "00000"},
-    {"idx": "800005", "title": "[예시] 2026년 보건소 간호직 공무원 경력경쟁 채용 공고", "insttname": "예시구청", "type01": "e02", "type02": "g02", "regdate": "20261104", "enddate": "20261127", "areacode": "00000"},
-    {"idx": "800006", "title": "[예시] 2026년 제3회 임기제공무원 채용 공고", "insttname": "예시처", "type01": "e02", "type02": "g01", "regdate": "20261105", "enddate": "20261201", "areacode": "00000"}
+    {
+      "idx": "800001",
+      "title": "[예시] 2026년도 제2회 지방공무원 전산직 경력경쟁임용시험 시행계획 공고",
+      "insttname": "예시도청",
+      "type01": "e02",
+      "type02": "g02",
+      "regdate": "20261103",
+      "enddate": "20261117",
+      "areacode": "00000"
+    },
+    {
+      "idx": "800002",
+      "title": "[예시] 2026년 하반기 행정사무 공무직 채용 공고",
+      "insttname": "예시부 운영지원과",
+      "type01": "e03",
+      "type02": "g01",
+      "regdate": "20261104",
+      "enddate": "20261110",
+      "areacode": "00000"
+    },
+    {
+      "idx": "800003",
+      "title": "[예시] 교육공무직원(정보화 실무원) 채용 공고",
+      "insttname": "예시교육청",
+      "type01": "e01",
+      "type02": "g04",
+      "regdate": "20261105",
+      "enddate": "20261125",
+      "areacode": "00000"
+    },
+    {
+      "idx": "800004",
+      "title": "[예시] 2026년 경력경쟁채용 최종합격자 발표",
+      "insttname": "예시청",
+      "type01": "e02",
+      "type02": "g01",
+      "regdate": "20261102",
+      "enddate": "20261130",
+      "areacode": "00000"
+    },
+    {
+      "idx": "800005",
+      "title": "[예시] 2026년 보건소 간호직 공무원 경력경쟁 채용 공고",
+      "insttname": "예시구청",
+      "type01": "e02",
+      "type02": "g02",
+      "regdate": "20261104",
+      "enddate": "20261127",
+      "areacode": "00000"
+    },
+    {
+      "idx": "800006",
+      "title": "[예시] 2026년 제3회 임기제공무원 채용 공고",
+      "insttname": "예시처",
+      "type01": "e02",
+      "type02": "g01",
+      "regdate": "20261105",
+      "enddate": "20261201",
+      "areacode": "00000"
+    }
   ]
 }

@@ -1,16 +1,24 @@
-"""웹 서버: 공고 목록/검색 페이지, 통계 페이지.
+"""웹 서버: 공고 목록/검색 페이지, 내 스펙 등록, 통계 페이지.
 
 실행: uvicorn app:app --reload
 """
+import base64
+import binascii
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 import collector
 import db
+import matcher
+
+PROFILE_COOKIE = "profile"  # 내 스펙은 서버 DB가 아니라 사용자 브라우저 쿠키에만 저장
 
 REGIONS = ["서울", "인천", "경기", "강원", "대전", "세종", "충남", "충북", "대구", "경북",
            "부산", "울산", "경남", "광주", "전남", "전북", "제주", "해외"]
@@ -44,16 +52,56 @@ templates.env.filters["d_day"] = d_day
 templates.env.filters["fmt"] = fmt
 
 
+def read_profile(request):
+    """쿠키의 내 스펙. 없거나 깨졌으면 None."""
+    raw = request.cookies.get(PROFILE_COOKIE)
+    if not raw:
+        return None
+    try:
+        return matcher.clean_profile(json.loads(base64.urlsafe_b64decode(raw)))
+    except (binascii.Error, ValueError):
+        return None
+
+
 @app.get("/")
 def index(request: Request, q: str = "", region: str = "", hire_type: str = "", source: str = "",
-          job: str = "", closed: bool = False):
+          job: str = "", closed: bool = False, fit: bool = False):
     with db.connect() as conn:
         jobs = db.search_jobs(conn, q.strip(), region, hire_type, source, job, include_closed=closed)
+    profile = read_profile(request)
+    if profile:
+        results = [(j, matcher.match(j["qual_text"], j["pref_text"], profile)) for j in jobs]
+        if fit:
+            results = [r for r in results if r[1]["status"] == "ok"]
+        results.sort(key=lambda r: matcher.sort_key(r[1]))  # 안정 정렬이라 같은 그룹 안에서는 마감 임박 순 유지
+    else:
+        results = [(j, None) for j in jobs]
     return templates.TemplateResponse(request, "index.html", {
-        "jobs": jobs, "q": q, "region": region, "hire_type": hire_type, "source": source, "job": job,
-        "closed": closed, "regions": REGIONS, "hire_types": HIRE_TYPES, "sources": SOURCES,
-        "job_fields": collector.JOB_FIELDS,
+        "results": results, "profile": profile, "q": q, "region": region, "hire_type": hire_type,
+        "source": source, "job": job, "closed": closed, "fit": fit, "regions": REGIONS,
+        "hire_types": HIRE_TYPES, "sources": SOURCES, "job_fields": collector.JOB_FIELDS,
     })
+
+
+@app.get("/profile")
+def profile_page(request: Request):
+    profile = read_profile(request) or matcher.clean_profile({})
+    return templates.TemplateResponse(request, "profile.html", {"profile": profile, "certs": matcher.CERTS})
+
+
+@app.post("/profile")
+async def save_profile(request: Request):
+    form = parse_qs((await request.body()).decode("utf-8"))
+    res = RedirectResponse("/", status_code=303)
+    if "reset" in form:
+        res.delete_cookie(PROFILE_COOKIE)
+        return res
+    profile = matcher.clean_profile({"certs": form.get("certs", []),
+                                     "toeic": (form.get("toeic") or ["0"])[0],
+                                     "career": (form.get("career") or ["0"])[0]})
+    value = base64.urlsafe_b64encode(json.dumps(profile).encode()).decode()
+    res.set_cookie(PROFILE_COOKIE, value, max_age=60 * 60 * 24 * 365, httponly=True, samesite="lax")
+    return res
 
 
 @app.get("/stats")

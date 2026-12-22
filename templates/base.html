@@ -31,6 +31,7 @@
     <h1><a href="/">공고모아</a></h1>
     <nav>
       <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>공고 찾기</a>
+      <a href="/profile" {% if request.url.path == '/profile' %}aria-current="page"{% endif %}>내 스펙</a>
       <a href="/stats" {% if request.url.path == '/stats' %}aria-current="page"{% endif %}>채용 통계</a>
     </nav>
   </div>

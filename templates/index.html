@@ -19,6 +19,20 @@
   .title:hover { text-decoration: underline; }
   .meta { font-size:13px; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 12px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  li > div:last-child { flex:1; min-width:0; }
+  .fit { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:13px; }
+  .st { display:inline-block; font-weight:600; padding:2px 8px; border-radius:6px; margin-right:6px; }
+  .st.ok { background:#ecfdf3; color:#067647; } .st.no { background:#fef3f2; color:#b42318; }
+  .st.check { background:#fffaeb; color:#b54708; } .st.none { background:#f2f4f7; color:var(--muted); }
+  .why { color:var(--muted); }
+  .bar-row { display:flex; align-items:center; gap:10px; margin:8px 0 6px; color:var(--muted); }
+  .bar { flex:1; max-width:260px; height:8px; border-radius:4px; background:#f2f4f7; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .pct { font-weight:600; color:var(--fg); }
+  .chip { display:inline-block; font-size:12px; padding:1px 7px; border-radius:6px; margin:0 4px 4px 0; }
+  .chip.y { background:#ecfdf3; color:#067647; } .chip.n { background:#f2f4f7; color:var(--muted); }
+  .profile-bar { margin-top:10px; font-size:14px; color:var(--muted); }
+  .profile-bar a { color: var(--accent); }
 </style>
 {% endblock %}
 
@@ -52,15 +66,24 @@
     </select>
   </label>
   <label class="check"><input type="checkbox" name="closed" value="true" {% if closed %}checked{% endif %}> 마감 포함</label>
+  {% if profile %}<label class="check"><input type="checkbox" name="fit" value="true" {% if fit %}checked{% endif %}> 지원 가능한 공고만</label>{% endif %}
   <button type="submit">검색</button>
 </form>
+<p class="profile-bar">
+  {% if profile %}
+  내 스펙: {{ (profile.certs + (['TOEIC ' ~ profile.toeic] if profile.toeic else []) + ['경력 ' ~ profile.career ~ '년'])|join(', ') }}
+  · <a href="/profile">수정</a>
+  {% else %}
+  <a href="/profile">내 스펙을 등록</a>하면 공고마다 지원 가능 여부와 우대조건 충족률을 보여줘요.
+  {% endif %}
+</p>
 {% endblock %}
 
 {% block main %}
-<p class="count">공고 {{ jobs|length }}건 · 마감 임박 순{% if region %} · 지역 정보는 공공기관 공고에만 있어요{% endif %}</p>
-{% if jobs %}
+<p class="count">공고 {{ results|length }}건 · {% if profile %}지원 가능 → 확인 필요 → 불가 순{% else %}마감 임박 순{% endif %}{% if region %} · 지역 정보는 공공기관 공고에만 있어요{% endif %}</p>
+{% if results %}
 <ul>
-  {% for j in jobs %}
+  {% for j, m in results %}
   {% set dd = j.end_date|d_day %}
   <li class="card">
     <div class="dday {% if dd == '마감' %}closed{% elif dd == 'D-Day' or (dd.startswith('D-') and dd[2:]|int <= 7) %}soon{% endif %}">{{ dd }}</div>
@@ -78,6 +101,24 @@
         {% if j.headcount %}<span>{{ j.headcount }}명</span>{% endif %}
         <span>{{ j.start_date|fmt }} ~ {{ j.end_date|fmt }}</span>
       </div>
+      {% if m %}
+      <div class="fit">
+        {% if m.status == 'ok' %}<span class="st ok">✓ 지원 가능</span>{% if m.passed %}<span class="why">충족한 필수 조건: {{ m.passed|join(', ') }}</span>{% endif %}
+        {% elif m.status == 'no' %}<span class="st no">✕ 지원 불가</span><span class="why">부족한 필수 조건: {{ m.missing|join(', ') }}</span>
+        {% elif m.status == 'check' %}<span class="st check">! 확인 필요</span><span class="why">판단하지 못한 조건: “{{ m.unsure|join('”, “') }}” — 원문을 확인하세요</span>
+        {% else %}<span class="st none">자격 정보 없음</span><span class="why">{% if j.source == '공공기관' %}지원자격을 아직 받아 오지 못했어요{% else %}공무원 공고는 지원자격 정보가 제공되지 않아요{% endif %}</span>
+        {% endif %}
+        {% if m.total %}
+        {% set pct = (m.met / m.total * 100)|round|int %}
+        <div class="bar-row" role="img" aria-label="우대조건 {{ m.total }}개 중 {{ m.met }}개 충족, {{ pct }}%">
+          <span>우대조건 {{ m.met }}/{{ m.total }}</span>
+          <div class="bar"><i style="width: {{ pct }}%"></i></div>
+          <span class="pct">{{ pct }}%</span>
+        </div>
+        <div>{% for ok, label in m.prefs %}<span class="chip {{ 'y' if ok else 'n' }}">{{ label }} {{ '✓' if ok else '✕' }}</span>{% endfor %}</div>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
   </li>
   {% endfor %}

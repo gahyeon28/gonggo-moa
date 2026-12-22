@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}공고모아 · 내 스펙{% endblock %}
+{% block style %}
+<style>
+  fieldset { border:0; padding:0; margin:0 0 18px; }
+  legend { font-weight:600; margin-bottom:8px; }
+  .certs { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:6px 12px; }
+  .certs label { display:flex; gap:6px; align-items:center; font-size:14px; }
+  .nums { display:flex; gap:20px; flex-wrap:wrap; }
+  .nums label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+  .nums input { font:inherit; width:140px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  .hint { font-size:13px; color:var(--muted); margin:4px 0 0; }
+  .actions { display:flex; gap:8px; margin-top:6px; }
+  button { font:inherit; padding:8px 18px; border-radius:8px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--fg); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+</style>
+{% endblock %}
+
+{% block main %}
+<form class="card" method="post" action="/profile" style="margin-bottom:40px">
+  <fieldset>
+    <legend>가지고 있는 자격증</legend>
+    <div class="certs">
+      {% for name in certs %}
+      <label><input type="checkbox" name="certs" value="{{ name }}" {% if name in profile.certs %}checked{% endif %}> {{ name }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>어학·경력</legend>
+    <div class="nums">
+      <label for="toeic">TOEIC 점수
+        <input id="toeic" type="number" name="toeic" min="0" max="990" step="5" value="{{ profile.toeic or '' }}" placeholder="없으면 비워 두기">
+      </label>
+      <label for="career">관련 경력 (년)
+        <input id="career" type="number" name="career" min="0" max="50" value="{{ profile.career }}">
+      </label>
+    </div>
+  </fieldset>
+  <p class="hint">입력한 정보는 서버에 저장되지 않고 이 브라우저(쿠키)에만 저장돼요.</p>
+  <div class="actions">
+    <button class="primary" type="submit">저장하고 공고 보기</button>
+    <button type="submit" name="reset" value="1">초기화</button>
+  </div>
+</form>
+{% endblock %}

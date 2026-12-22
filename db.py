@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 DB_PATH = os.environ.get("DB_PATH", "gonggo.db")
-SCHEMA_VERSION = 2  # jobs 테이블 구조를 바꾸면 1 올리기
+SCHEMA_VERSION = 3  # jobs 테이블 구조를 바꾸면 1 올리기
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -20,12 +20,17 @@ CREATE TABLE IF NOT EXISTS jobs (
     headcount   INTEGER,               -- 채용 인원 (알리오만)
     start_date  TEXT,                  -- YYYYMMDD
     end_date    TEXT,                  -- YYYYMMDD
-    url         TEXT
+    url         TEXT,
+    qual_text   TEXT,                  -- 지원자격 원문 (알리오 aplyQlfcCn)
+    pref_text   TEXT,                  -- 우대조건·우대사항 원문 (prefCondCn + prefCn)
+    detail_done INTEGER NOT NULL DEFAULT 0  -- 지원자격을 받아 왔는지 (알리오 상세 API는 공고당 1번만 부름)
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_end_date ON jobs(end_date);
 """
 COLUMNS = ["id", "source", "title", "inst_name", "hire_types", "regions", "job_fields",
-           "recrut_se", "headcount", "start_date", "end_date", "url"]
+           "recrut_se", "headcount", "start_date", "end_date", "url",
+           "qual_text", "pref_text", "detail_done"]
+DETAIL_COLUMNS = {"qual_text", "pref_text", "detail_done"}
 
 
 def connect(path=None):
@@ -50,15 +55,33 @@ def today_str():
 
 
 def upsert_jobs(conn, rows):
-    """collector가 정리한 공고(dict) 목록을 저장. 같은 공고는 최신 값으로 덮어씀."""
-    rows = [{c: r.get(c) for c in COLUMNS} for r in rows]
+    """collector가 정리한 공고(dict) 목록을 저장. 같은 공고는 최신 값으로 덮어쓰되,
+    이미 받아 둔 지원자격은 목록 재수집 때 지워지지 않게 둠."""
+    rows = [{c: r.get(c, 0 if c == "detail_done" else None) for c in COLUMNS} for r in rows]
+    keep = ", ".join(f"{c}=excluded.{c}" for c in COLUMNS if c not in DETAIL_COLUMNS | {"id"})
     conn.executemany(
-        f"INSERT OR REPLACE INTO jobs ({','.join(COLUMNS)}) "
-        f"VALUES ({','.join(':' + c for c in COLUMNS)})",
+        f"INSERT INTO jobs ({','.join(COLUMNS)}) VALUES ({','.join(':' + c for c in COLUMNS)}) "
+        f"ON CONFLICT(id) DO UPDATE SET {keep}, "
+        "qual_text = COALESCE(NULLIF(excluded.qual_text, ''), jobs.qual_text), "
+        "pref_text = COALESCE(NULLIF(excluded.pref_text, ''), jobs.pref_text), "
+        "detail_done = MAX(jobs.detail_done, excluded.detail_done)",
         rows,
     )
     conn.commit()
     return len(rows)
+
+
+def need_detail(conn, limit):
+    """지원자격을 아직 못 받은 진행 중 알리오 공고 번호 (마감 임박 순)."""
+    rows = conn.execute("SELECT id FROM jobs WHERE id LIKE 'A%' AND detail_done = 0 AND end_date >= ? "
+                        "ORDER BY end_date LIMIT ?", (today_str(), limit)).fetchall()
+    return [r["id"][1:] for r in rows]
+
+
+def save_detail(conn, sn, qual_text, pref_text):
+    conn.execute("UPDATE jobs SET qual_text=?, pref_text=?, detail_done=1 WHERE id=?",
+                 (qual_text, pref_text, f"A{sn}"))
+    conn.commit()
 
 
 def search_jobs(conn, q="", region="", hire_type="", source="", job="",
