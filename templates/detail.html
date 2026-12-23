@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_fit.html" import fit %}
+{% block title %}{{ j.title }} · 공고모아{% endblock %}
+{% block style %}
+<style>
+  .back { font-size:14px; color:var(--muted); text-decoration:none; }
+  .meta { font-size:14px; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 14px; margin:6px 0 14px; }
+  .src { display:inline-block; font-size:14px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--fg); text-decoration:none; }
+  section.card { margin-bottom:14px; }
+  h1.job { font-size:20px; margin:6px 0 0; }
+  .bonus-row { display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  .bonus-row input[type=text] { flex:1; min-width:220px; }
+  .bonus-row input[type=number], .bonus-max { width:90px; }
+  input[type=text], input[type=number] { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:8px; }
+  .own { font-size:14px; color:var(--muted); }
+  button { font:inherit; padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--fg); cursor:pointer; }
+  button.ghost { padding:6px 10px; font-size:13px; color:var(--muted); }
+  .bonus-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0 14px; }
+  .bonus-tools label { font-size:14px; display:flex; gap:6px; align-items:center; }
+  .bonus-result { border-top:1px solid var(--line); padding-top:12px; }
+  .bonus-score { font-size:18px; font-weight:700; margin:0 0 8px; }
+  .bonus-result .bar { max-width:none; margin-bottom:8px; }
+  .done { color:#067647; font-weight:600; }
+  .sub { font-weight:600; margin:10px 0 4px; }
+  ul.todo { margin:0; padding-left:20px; font-size:14px; }
+  ul.todo li { margin-bottom:3px; }
+  .hint { font-size:13px; color:var(--muted); margin:4px 0 0; }
+</style>
+{% endblock %}
+
+{% block main %}
+<p><a class="back" href="/">← 공고 목록</a></p>
+<section class="card">
+  <div class="inst">
+    <span class="badge {% if j.source != '공공기관' %}gov{% endif %}">{{ j.source }}</span>
+    {% for f in j.job_fields.split(',') %}<span class="badge {% if f == '정보통신' %}it{% else %}job{% endif %}">{{ f|replace('.', '·') }}</span>{% endfor %}
+    {{ j.inst_name }}
+  </div>
+  <h1 class="job">{{ j.title }}</h1>
+  <div class="meta">
+    <span>{{ j.end_date|d_day }}</span>
+    {% if j.hire_types %}<span>{{ j.hire_types }}</span>{% endif %}
+    {% if j.recrut_se and j.recrut_se != j.hire_types %}<span>{{ j.recrut_se }}</span>{% endif %}
+    {% if j.regions %}<span>{{ j.regions }}</span>{% endif %}
+    {% if j.headcount %}<span>{{ j.headcount }}명</span>{% endif %}
+    <span>{{ j.start_date|fmt }} ~ {{ j.end_date|fmt }}</span>
+  </div>
+  <a class="src" href="{{ j.url }}" target="_blank" rel="noopener">공고 원문 보기 ↗</a>
+  {% if profile %}{{ fit(j, m) }}{% else %}<p class="hint"><a href="/profile">내 스펙을 등록</a>하면 지원 가능 여부와 가산점을 계산해요.</p>{% endif %}
+</section>
+
+<section class="card" id="bonus">
+  <h2 style="margin-top:0">가산점 계산</h2>
+  <p class="hint">공고문(원문 첨부파일)의 자격증 가산점 표를 <b>항목 전부</b> 옮겨 적어 주세요. 내가 가진 항목은 내 스펙에서 자동으로 확인해요.
+    사전에 없는 항목(예: 봉사활동)은 '보유'에 직접 체크하면 돼요. 입력한 표는 이 브라우저에만 저장돼요.</p>
+  <datalist id="bonus-items">
+    {% for c in gm.certs %}<option value="{{ c }}">{% endfor %}
+    <option value="TOEIC 900점 이상"><option value="TOEIC 800점 이상"><option value="TOEIC 700점 이상">
+  </datalist>
+  <div class="bonus-rows"></div>
+  <div class="bonus-tools">
+    <button type="button" class="bonus-add">+ 항목 추가</button>
+    <label>최대 가산점 <input class="bonus-max" type="number" min="0" max="1000" placeholder="예: 30"> 점</label>
+    <button type="button" class="ghost bonus-clear">표 지우기</button>
+  </div>
+  <div class="bonus-result" aria-live="polite"></div>
+</section>
+<script>const GM = {{ gm|tojson }};</script>
+<script src="/static/bonus.js"></script>
+<script>initBonusEditor(document.getElementById("bonus"), {{ j.id|tojson }}, GM);</script>
+{% endblock %}

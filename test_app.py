@@ -234,3 +234,24 @@ def test_background_collect_and_head(tmp_path, monkeypatch):
         release.set()
         app.app.state.collector.join()
         assert "조건에 맞는 공고가 없어요" in client.get("/").text
+
+
+def test_job_page_and_bonus_js(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
+    monkeypatch.delenv("SERVICE_KEY", raising=False)
+    from fastapi.testclient import TestClient
+    import app
+
+    with TestClient(app.app) as client:
+        app.app.state.collector.join()
+        assert 'href="/jobs/A900001"' in client.get("/").text  # 목록 제목 → 상세 화면
+        page = client.get("/jobs/A900001").text
+        assert "공고 원문 보기" in page and "가산점 계산" in page and "한국사 1급" in page
+        assert client.get("/jobs/없는공고").status_code == 404
+        assert client.get("/static/bonus.js").status_code == 200
+
+    import shutil, subprocess, pathlib, pytest
+    if not shutil.which("node"):
+        pytest.skip("node 없음: 가산점 계산(JS) 테스트 건너뜀")
+    test_js = pathlib.Path(__file__).parent / "static" / "bonus.test.js"
+    assert subprocess.run(["node", str(test_js)], capture_output=True).returncode == 0

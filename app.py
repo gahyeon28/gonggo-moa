@@ -11,8 +11,9 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import collector
@@ -47,6 +48,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="공고모아", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
@@ -94,8 +96,27 @@ def index(request: Request, q: str = "", region: str = "", hire_type: str = "", 
         "results": results, "profile": profile, "q": q, "region": region, "hire_type": hire_type,
         "source": source, "job": job, "closed": closed, "fit": fit, "regions": REGIONS,
         "hire_types": HIRE_TYPES, "sources": SOURCES, "job_fields": collector.JOB_FIELDS,
-        "collecting": COLLECTING.is_set(),
+        "collecting": COLLECTING.is_set(), "gm": gm_data(profile),
     })
+
+
+def gm_data(profile):
+    """브라우저의 가산점 계산(static/bonus.js)에 넘길 값: 내 스펙, 자격증 이름, 상위→하위 자격"""
+    p = profile or matcher.clean_profile({})
+    return {"profile": {"certs": p["certs"], "toeic": p["toeic"]}, "certs": list(matcher.CERTS),
+            "implies": {k: sorted(v) for k, v in matcher.IMPLIES.items()}}
+
+
+@app.get("/jobs/{job_id}")
+def job_page(request: Request, job_id: str):
+    with db.connect() as conn:
+        j = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    if not j:
+        raise HTTPException(404, "공고를 찾을 수 없어요 (마감 후 정리됐을 수 있어요)")
+    profile = read_profile(request)
+    m = matcher.match(j["qual_text"], j["pref_text"], profile, j["edu_cond"], j["recrut_se"]) if profile else None
+    return templates.TemplateResponse(request, "detail.html", {"j": j, "m": m, "profile": profile,
+                                                              "gm": gm_data(profile)})
 
 
 @app.get("/profile")
