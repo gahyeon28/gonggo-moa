@@ -81,6 +81,7 @@ def test_pages(tmp_path, monkeypatch):
     import app
 
     with TestClient(app.app) as client:
+        app.app.state.collector.join()  # 뒤에서 도는 수집이 끝날 때까지 기다림
         res = client.get("/", params={"job": "정보통신", "source": "공무원"})
         assert res.status_code == 200
         assert "전산직 경력경쟁임용시험" in res.text
@@ -202,6 +203,7 @@ def test_profile_flow(tmp_path, monkeypatch):
     import app
 
     with TestClient(app.app) as client:
+        app.app.state.collector.join()  # 뒤에서 도는 수집이 끝날 때까지 기다림
         assert "내 스펙을 등록" in client.get("/").text
         res = client.post("/profile", content="certs=%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EA%B8%B0%EC%82%AC&certs=SQLD&toeic=750&career=0"
                           "&edu=%EB%8C%80%EC%A1%B8%284%EB%85%84%29",
@@ -216,3 +218,19 @@ def test_profile_flow(tmp_path, monkeypatch):
         assert client.get("/").status_code == 200  # 깨진 쿠키는 무시
         client.post("/profile", content="reset=1", headers={"content-type": "application/x-www-form-urlencoded"})
         assert "내 스펙을 등록" in client.get("/").text
+
+
+def test_background_collect_and_head(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
+    import threading
+    from fastapi.testclient import TestClient
+    import app
+
+    release = threading.Event()
+    monkeypatch.setattr(app.collector, "collect", lambda: release.wait(5))  # 오래 걸리는 수집 흉내
+    with TestClient(app.app) as client:
+        assert client.head("/").status_code == 200  # 수집이 안 끝나도 서버는 바로 응답
+        assert "공고를 불러오는 중" in client.get("/").text
+        release.set()
+        app.app.state.collector.join()
+        assert "조건에 맞는 공고가 없어요" in client.get("/").text

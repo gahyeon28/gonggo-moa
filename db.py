@@ -33,8 +33,9 @@ COLUMNS = ["id", "source", "title", "inst_name", "hire_types", "regions", "job_f
 
 
 def connect(path=None):
-    conn = sqlite3.connect(path or DB_PATH)
+    conn = sqlite3.connect(path or DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")  # 뒤에서 수집(쓰기)하는 동안에도 목록 조회(읽기)가 막히지 않게
     if conn.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
         # jobs는 API에서 다시 받으면 되는 캐시라 구조가 바뀌면 지우고 새로 만듦
         conn.executescript(f"DROP TABLE IF EXISTS jobs; PRAGMA user_version = {SCHEMA_VERSION};")

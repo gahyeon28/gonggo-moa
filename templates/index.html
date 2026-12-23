@@ -136,6 +136,6 @@
   {% endfor %}
 </ul>
 {% else %}
-<p class="empty">조건에 맞는 공고가 없어요.</p>
+<p class="empty">{% if collecting %}공고를 불러오는 중이에요. 1분쯤 뒤에 새로고침해 주세요.{% else %}조건에 맞는 공고가 없어요.{% endif %}</p>
 {% endif %}
 {% endblock %}

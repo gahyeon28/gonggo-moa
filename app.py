@@ -5,6 +5,7 @@
 import base64
 import binascii
 import json
+import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -26,10 +27,22 @@ HIRE_TYPES = ["정규직", "무기계약직", "계약직", "비정규직", "청�
 SOURCES = ["공공기관", "공무원", "국가공무원", "지방공무원", "교육청"]
 
 
+COLLECTING = threading.Event()  # 수집 중이면 set → 빈 목록 대신 '불러오는 중' 안내
+
+
+def collect_in_background():
+    COLLECTING.set()
+    try:
+        collector.collect()
+    finally:
+        COLLECTING.clear()
+
+
 @asynccontextmanager
 async def lifespan(app):
-    # shortcut: 서버 켤 때 한 번만 수집함. 하루 1회 자동 수집은 ROADMAP 2단계(GitHub Actions/cron).
-    collector.collect()
+    # 수집(약 1분)을 기다리지 않고 서버를 바로 열기. 수집은 뒤에서 돌리고 끝나면 목록에 반영됨
+    app.state.collector = threading.Thread(target=collect_in_background, daemon=True)
+    app.state.collector.start()
     yield
 
 
@@ -63,7 +76,7 @@ def read_profile(request):
         return None
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])  # Render 헬스체크가 HEAD로 확인함
 def index(request: Request, q: str = "", region: str = "", hire_type: str = "", source: str = "",
           job: str = "", closed: bool = False, fit: bool = False):
     with db.connect() as conn:
@@ -81,6 +94,7 @@ def index(request: Request, q: str = "", region: str = "", hire_type: str = "", 
         "results": results, "profile": profile, "q": q, "region": region, "hire_type": hire_type,
         "source": source, "job": job, "closed": closed, "fit": fit, "regions": REGIONS,
         "hire_types": HIRE_TYPES, "sources": SOURCES, "job_fields": collector.JOB_FIELDS,
+        "collecting": COLLECTING.is_set(),
     })
 
 
