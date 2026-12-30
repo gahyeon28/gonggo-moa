@@ -9,7 +9,7 @@ import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -20,6 +20,7 @@ import collector
 import db
 import matcher
 
+PAGE_SIZE = 30
 PROFILE_COOKIE = "profile"  # 내 스펙은 서버 DB가 아니라 사용자 브라우저 쿠키에만 저장
 
 REGIONS = ["서울", "인천", "경기", "강원", "대전", "세종", "충남", "충북", "대구", "경북",
@@ -80,7 +81,7 @@ def read_profile(request):
 
 @app.api_route("/", methods=["GET", "HEAD"])  # Render 헬스체크가 HEAD로 확인함
 def index(request: Request, q: str = "", region: str = "", hire_type: str = "", source: str = "",
-          job: str = "", closed: bool = False, fit: bool = False):
+          job: str = "", closed: bool = False, fit: bool = False, page: int = 1):
     with db.connect() as conn:
         jobs = db.search_jobs(conn, q.strip(), region, hire_type, source, job, include_closed=closed)
     profile = read_profile(request)
@@ -92,12 +93,30 @@ def index(request: Request, q: str = "", region: str = "", hire_type: str = "", 
         results.sort(key=lambda r: matcher.sort_key(r[1]))  # 안정 정렬이라 같은 그룹 안에서는 마감 임박 순 유지
     else:
         results = [(j, None) for j in jobs]
+    # 정렬을 전체에 먼저 한 뒤 자름 (그래야 1페이지가 '지원 가능'부터 시작)
+    total = len(results)
+    pages = max(1, -(-total // PAGE_SIZE))
+    page = min(max(page, 1), pages)
+    results = results[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+    keep = urlencode([(k, v) for k, v in request.query_params.multi_items() if k != "page"])
     return templates.TemplateResponse(request, "index.html", {
         "results": results, "profile": profile, "q": q, "region": region, "hire_type": hire_type,
         "source": source, "job": job, "closed": closed, "fit": fit, "regions": REGIONS,
         "hire_types": HIRE_TYPES, "sources": SOURCES, "job_fields": collector.JOB_FIELDS,
         "collecting": COLLECTING.is_set(), "gm": gm_data(profile),
+        "total": total, "page": page, "pages": pages, "page_links": page_links(page, pages), "keep": keep,
     })
+
+
+def page_links(page, pages):
+    """1 … 4 5 [6] 7 8 … 50 처럼 보여줄 페이지 번호 (None = 생략 표시)"""
+    shown = sorted({1, pages, *range(max(1, page - 2), min(pages, page + 2) + 1)})
+    out = []
+    for n in shown:
+        if out and n - out[-1] > 1:
+            out.append(None)
+        out.append(n)
+    return out
 
 
 def gm_data(profile):

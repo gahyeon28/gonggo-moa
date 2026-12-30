@@ -255,3 +255,25 @@ def test_job_page_and_bonus_js(tmp_path, monkeypatch):
         pytest.skip("node 없음: 가산점 계산(JS) 테스트 건너뜀")
     test_js = pathlib.Path(__file__).parent / "static" / "bonus.test.js"
     assert subprocess.run(["node", str(test_js)], capture_output=True).returncode == 0
+
+
+def test_pagination(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
+    monkeypatch.delenv("SERVICE_KEY", raising=False)
+    from fastapi.testclient import TestClient
+    import app
+
+    monkeypatch.setattr(app, "PAGE_SIZE", 4)  # 진행 중 예시 공고 9건 → 3쪽
+    with TestClient(app.app) as client:
+        app.app.state.collector.join()
+        first = client.get("/").text
+        assert "공고 9건 · 1/3쪽" in first and first.count('data-job="') == 4
+        last = client.get("/", params={"page": 3}).text
+        assert last.count('data-job="') == 1 and "다음 ›" not in last
+        assert "3/3쪽" in client.get("/", params={"page": 99}).text  # 범위 밖은 마지막 쪽으로
+        kept = client.get("/", params={"source": "공공기관", "page": 1}).text
+        assert "1/" not in kept  # 공공기관 4건 → 한 쪽, 페이지 표시 없음
+        it = client.get("/", params={"job": "정보통신"}).text  # 정보통신 5건 → 2쪽
+        assert 'href="/?job=%EC%A0%95%EB%B3%B4%ED%86%B5%EC%8B%A0&amp;page=2"' in it  # 다음 쪽에도 필터 유지
+    assert app.page_links(6, 50) == [1, None, 4, 5, 6, 7, 8, None, 50]
+    assert app.page_links(1, 3) == [1, 2, 3]

@@ -23,6 +23,11 @@
   li > div:last-child { flex:1; min-width:0; }
   .profile-bar { margin-top:10px; font-size:14px; color:var(--muted); }
   .profile-bar a { color: var(--accent); }
+  .pager { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin:-20px 0 40px; font-size:14px; }
+  .pager > * { box-sizing:border-box; min-width:36px; padding:6px 10px; border:1px solid var(--line); border-radius:8px; text-align:center; line-height:20px; }
+  .pager a { margin:0; font-size:14px; background:#fff; color:var(--fg); text-decoration:none; }
+  .pager .cur { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .pager .gap { border-color:transparent; color:var(--muted); }
 </style>
 {% endblock %}
 
@@ -70,7 +75,7 @@
 {% endblock %}
 
 {% block main %}
-<p class="count">공고 {{ results|length }}건 · {% if profile %}지원 가능 → 확인 필요 → 불가 순{% else %}마감 임박 순{% endif %}{% if region %} · 지역 정보는 공공기관 공고에만 있어요{% endif %}</p>
+<p class="count">공고 {{ total }}건{% if pages > 1 %} · {{ page }}/{{ pages }}쪽{% endif %} · {% if profile %}지원 가능 → 확인 필요 → 불가 순{% else %}마감 임박 순{% endif %}{% if region %} · 지역 정보는 공공기관 공고에만 있어요{% endif %}</p>
 {% if results %}
 <ul>
   {% for j, m in results %}
@@ -99,6 +104,18 @@
 </ul>
 {% else %}
 <p class="empty">{% if collecting %}공고를 불러오는 중이에요. 1분쯤 뒤에 새로고침해 주세요.{% else %}조건에 맞는 공고가 없어요.{% endif %}</p>
+{% endif %}
+{% if pages > 1 %}
+{% set base = '/?' ~ keep ~ ('&' if keep else '') ~ 'page=' %}
+<nav class="pager" aria-label="페이지">
+  {% if page > 1 %}<a href="{{ base }}{{ page - 1 }}">‹ 이전</a>{% endif %}
+  {% for n in page_links %}
+    {% if n is none %}<span class="gap">…</span>
+    {% elif n == page %}<span class="cur" aria-current="page">{{ n }}</span>
+    {% else %}<a href="{{ base }}{{ n }}">{{ n }}</a>{% endif %}
+  {% endfor %}
+  {% if page < pages %}<a href="{{ base }}{{ page + 1 }}">다음 ›</a>{% endif %}
+</nav>
 {% endif %}
 <script>const GM = {{ gm|tojson }};</script>
 <script src="/static/bonus.js"></script>
